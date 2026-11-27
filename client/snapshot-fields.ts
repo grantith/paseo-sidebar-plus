@@ -77,7 +77,12 @@ function subscribeMinute(listener: () => void): () => void {
   };
 }
 
-/** Current time, updated once a minute. */
-export function useMinuteNow(): number {
-  return useSyncExternalStore(subscribeMinute, () => minuteNow, () => minuteNow);
+const noSubscription = () => () => {};
+const noTime = () => 0;
+const currentMinute = () => minuteNow;
+
+/** Current time, updated once a minute. Disabled consumers do not subscribe or rerender on ticks. */
+export function useMinuteNow(enabled = true): number {
+  const snapshot = enabled ? currentMinute : noTime;
+  return useSyncExternalStore(enabled ? subscribeMinute : noSubscription, snapshot, snapshot);
 }

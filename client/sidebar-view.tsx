@@ -1,7 +1,7 @@
 import type { PluginWorkspaceSnapshot, WorkspaceIndicator } from "@getpaseo/plugin";
 import type { PluginSidebarViewProps } from "@getpaseo/plugin/client";
 import { type WorkspaceRef, useHosts, useProjects, useWorkspaces } from "@getpaseo/plugin/client";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { type DisplaySettings, LIST_INSET, type SortOrder, densityMetrics, displaySettings } from "../shared/display-settings";
@@ -55,7 +55,8 @@ import { WorkspaceDescriptorFeed } from "./workspace-descriptors";
 import { WorkspaceRow } from "./workspace-row";
 import { SearchBox } from "./search-box";
 import { JumpToActiveButton, useJumpToActive } from "./jump-to-active";
-import { stickyStyle, useSurfaceBehind } from "./web";
+import { stickyStyle, useFocusShortcut, useSurfaceBehind } from "./web";
+import { useMinuteNow } from "./snapshot-fields";
 
 const DEFAULT_SETTINGS: DisplaySettings = displaySettings.schema.parse({});
 
@@ -563,6 +564,11 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   /** Search query, kept in memory only (not saved). */
   const [query, setQuery] = useState("");
   const search = normalizeQuery(query);
+  const [focusMode, setFocusMode] = useState(false);
+  const toggleFocus = useCallback(() => setFocusMode((enabled) => !enabled), []);
+  useFocusShortcut(toggleFocus);
+  const now = useMinuteNow(focusMode);
+  const focusSince = focusMode ? now - Number(settings.focusDays) * 86_400_000 : null;
   const searching = search !== "";
   /** undefined: editor closed; null: creating; a group: editing it. */
   const [editing, setEditing] = useState<Group | null | undefined>(undefined);
@@ -621,7 +627,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   const hostLabels = useMemo(() => new Map(hosts.map((host) => [host.serverId, host.label])), [hosts]);
   const filtersActive = hasActiveFilters(filters);
   /** Filters or a search narrow the list. */
-  const filtered = filtersActive || searching;
+  const filtered = filtersActive || searching || focusMode;
   // While searching or filtered, every section with matches starts expanded; collapsing then is in memory only,
   // and the stored collapse state applies again, untouched, once the search and filters are cleared.
   const viewCollapse = useViewCollapse(collapse, filtered);
@@ -630,10 +636,11 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     () =>
       filtered
         ? (workspace: Snapshot) =>
+            (focusSince === null || (workspace.lastPromptAt != null && Date.parse(workspace.lastPromptAt) >= focusSince)) &&
             (!filtersActive || matchesFilters(workspace, filters)) &&
             matchesSearch(workspace, search, hostLabels.get(workspace.hostId) ?? workspace.hostId)
         : null,
-    [filtered, filtersActive, filters, search, hostLabels],
+    [filtered, focusSince, filtersActive, filters, search, hostLabels],
   );
   const where = useMemo(
     () => (matches ? (workspace: Snapshot) => (!backgroundWhere || backgroundWhere(workspace)) && matches(workspace) : backgroundWhere),
@@ -1098,6 +1105,8 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
         <ViewOptionsHeader
           theme={theme}
           settings={settings}
+          focusMode={focusMode}
+          onToggleFocus={toggleFocus}
           filters={filters}
           filterOptions={{ projects: projectOptions, labels: labelOptions }}
           onNewGroup={() => newGroup()}
@@ -1136,6 +1145,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
               <FilterEmptyState
                 onClear={() => {
                   setQuery("");
+                  setFocusMode(false);
                   if (filtersActive) void clearFilters();
                 }}
                 theme={theme}

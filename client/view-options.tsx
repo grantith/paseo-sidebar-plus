@@ -14,6 +14,7 @@ import {
   type SortOrder,
   type TextSize,
   type TitleSource,
+  FOCUS_DAYS,
   HOST_COLORS,
   RECENT_HOURS,
   OLDER_DAYS,
@@ -42,6 +43,7 @@ interface Option<Value extends string> {
 
 const RECENT_OPTIONS = RECENT_HOURS.map((value) => ({ value }));
 const OLDER_OPTIONS = OLDER_DAYS.map((value) => ({ value }));
+const FOCUS_OPTIONS = FOCUS_DAYS.map((value) => ({ value }));
 
 const PLACEMENT_OPTIONS: readonly Option<FieldPlacement>[] = [
   { label: "options.line2", value: "line2" },
@@ -140,6 +142,7 @@ function Segmented<Value extends string>({
   disabled,
   theme,
   label,
+  touchTargets = false,
 }: {
   options: readonly Option<Value>[];
   value: Value;
@@ -147,9 +150,12 @@ function Segmented<Value extends string>({
   disabled: boolean;
   theme: PluginTheme;
   label: string;
+  touchTargets?: boolean;
 }) {
   const t = useT();
-  const segmentWidth = (SEGMENTED_WIDTH - TRACK_PADDING * 2) / options.length;
+  const width = touchTargets ? options.length * 44 + TRACK_PADDING * 2 : SEGMENTED_WIDTH;
+  const height = touchTargets ? 44 : TRACK_HEIGHT;
+  const segmentWidth = (width - TRACK_PADDING * 2) / options.length;
   const selectedIndex = Math.max(
     0,
     options.findIndex((option) => option.value === value),
@@ -164,8 +170,8 @@ function Segmented<Value extends string>({
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       style={{
-        width: SEGMENTED_WIDTH,
-        height: TRACK_HEIGHT,
+        width,
+        height,
         flexDirection: "row",
         padding: TRACK_PADDING,
         borderRadius: 9,
@@ -182,7 +188,7 @@ function Segmented<Value extends string>({
             top: TRACK_PADDING,
             left: TRACK_PADDING,
             width: segmentWidth,
-            height: TRACK_HEIGHT - TRACK_PADDING * 2,
+            height: height - TRACK_PADDING * 2,
             borderRadius: 7,
             transform: [
               {
@@ -574,6 +580,8 @@ export function ViewOptionsHeader({
   settings,
   filters,
   filterOptions,
+  focusMode,
+  onToggleFocus,
   onNewGroup,
   search,
   rightInset = 0,
@@ -583,6 +591,8 @@ export function ViewOptionsHeader({
   /** The filters as applied (stale keys resolved away). */
   filters: Filters;
   filterOptions: FilterOptions;
+  focusMode: boolean;
+  onToggleFocus(): void;
   onNewGroup(): void;
   /** The search field, shown in place of a title, left of the header buttons. */
   search: ReactNode;
@@ -590,6 +600,8 @@ export function ViewOptionsHeader({
   rightInset?: number;
 }) {
   const t = useT();
+  const focusAction = t(focusMode ? "options.disableFocus" : "options.enableFocus");
+  const focusLabel = Platform.OS === "web" ? `${focusAction} (Alt+Shift+J / ⌥⇧J)` : focusAction;
   const [expandedFilter, setExpandedFilter] = useState<FilterKind | null>(null);
   const toggleExpanded = (kind: FilterKind) => setExpandedFilter((current) => (current === kind ? null : kind));
   const [hostColorsExpanded, setHostColorsExpanded] = useState(false);
@@ -614,7 +626,7 @@ export function ViewOptionsHeader({
         flexDirection: "row",
         alignItems: "center",
         // Space between the search box and the header buttons.
-        gap: 12,
+        gap: 6,
         paddingLeft: 8,
         paddingRight: 8 + rightInset,
         paddingVertical: 6,
@@ -624,6 +636,28 @@ export function ViewOptionsHeader({
     >
       {search}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: focusMode }}
+          accessibilityLabel={focusLabel}
+          {...(Platform.OS === "web" ? { title: focusLabel } : {})}
+          onPress={onToggleFocus}
+          hitSlop={{ top: 6, bottom: 6 }}
+          style={({ pressed }) => ({
+            minWidth: 44,
+            minHeight: Platform.OS === "web" ? 28 : 40,
+            paddingHorizontal: 6,
+            borderRadius: 6,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: focusMode ? theme.colors.accent : theme.colors.surface2,
+            opacity: pressed ? 0.75 : 1,
+          })}
+        >
+          <Text style={{ fontSize: 12, fontWeight: "600", color: focusMode ? theme.colors.accentForeground : theme.colors.foreground }}>
+            {t("options.focus")}
+          </Text>
+        </Pressable>
         {/* Groups only exist in project grouping. */}
         {settings.grouping === "project" ? (
           <Pressable
@@ -936,6 +970,18 @@ export function ViewOptionsHeader({
                 />
               </OptionRow>
             </View>
+          </View>
+          <View>
+            <SectionTitle title={t("options.focusDays")} theme={theme} />
+            <Segmented
+              label={t("options.focusDays")}
+              options={FOCUS_OPTIONS}
+              value={settings.focusDays}
+              onChange={(value) => void setOption("focusDays", value)}
+              disabled={disabled}
+              theme={theme}
+              touchTargets
+            />
           </View>
           <View>
             <SectionTitle title={t("options.density")} theme={theme} />

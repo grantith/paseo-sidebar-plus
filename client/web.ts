@@ -11,13 +11,47 @@ declare const window: {
   getComputedStyle(element: DomElement): { backgroundColor: string };
   addEventListener(type: "click", listener: (event: DomEvent) => void, capture: boolean): void;
   removeEventListener(type: "click", listener: (event: DomEvent) => void, capture: boolean): void;
+  addEventListener(type: "keydown", listener: (event: ShortcutEvent) => void): void;
+  removeEventListener(type: "keydown", listener: (event: ShortcutEvent) => void): void;
 };
 interface DomEvent {
   stopPropagation(): void;
   preventDefault(): void;
 }
+interface ShortcutEvent extends DomEvent {
+  altKey: boolean;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  repeat: boolean;
+  isComposing: boolean;
+  defaultPrevented: boolean;
+  key: string;
+  code: string;
+  composedPath(): { isContentEditable?: boolean; matches?(selector: string): boolean }[];
+}
 
 const IS_WEB = Platform.OS === "web";
+
+/** Option can change the character produced by J on macOS, so also accept its physical key. */
+export function useFocusShortcut(toggle: () => void): void {
+  useEffect(() => {
+    if (!IS_WEB || typeof window === "undefined") return;
+    const onKeyDown = (event: ShortcutEvent) => {
+      if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+      if (event.repeat || event.isComposing || event.defaultPrevented) return;
+      if (event.code !== "KeyJ" && event.key !== "j" && event.key !== "J") return;
+      for (const node of event.composedPath()) {
+        if (node.isContentEditable ||
+          node.matches?.('input, textarea, select, [role="textbox"], [role="searchbox"], .xterm, .terminal, [data-terminal-id]')) return;
+      }
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggle]);
+}
 
 export async function openExternal(url: string): Promise<void> {
   if (IS_WEB) {

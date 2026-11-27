@@ -65,6 +65,7 @@ You can switch back to the default sidebar in that same setting.
 
 - **Search** by title, branch, project, label, or host.
 - **Filters** by host, project, or label.
+- **Focus mode:** press **Alt+Shift+J** (**Option+Shift+J** on Mac) or use the focus button in the sidebar header to hide workspaces without a prompt in the last **2 days**. Press again to restore the list without changing your search or filters. Set the cutoff in **Display preferences**. Workspaces with no prompt are hidden while focusing; nothing is archived.
 - **Jump to current** brings the open workspace back into view.
 - **Sticky headings** on web and desktop.
 - **Group by** project, status, or label.
