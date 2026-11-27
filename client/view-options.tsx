@@ -45,7 +45,6 @@ interface Option<Value extends string> {
 const RECENT_OPTIONS = RECENT_HOURS.map((value) => ({ value }));
 const OLDER_OPTIONS = OLDER_DAYS.map((value) => ({ value }));
 const PARKED_OPTIONS = PARKED_DAYS.map((value) => ({ value }));
-const PARKED_AFTER_30_OPTIONS = PARKED_OPTIONS.slice(1);
 const FOCUS_OPTIONS = FOCUS_DAYS.map((value) => ({ value }));
 
 const PLACEMENT_OPTIONS: readonly Option<FieldPlacement>[] = [
@@ -922,7 +921,7 @@ export function ViewOptionsHeader({
                   onChange={(value) => void setOption("olderDays", value)} disabled={disabled} theme={theme} />
               </OptionRow>
               <OptionRow label={t("options.parkedDays")} theme={theme}>
-                <Segmented label={t("options.parkedDays")} options={settings.olderDays === "30" ? PARKED_AFTER_30_OPTIONS : PARKED_OPTIONS}
+                <Segmented label={t("options.parkedDays")} options={PARKED_OPTIONS.filter(({ value }) => Number(value) > Number(settings.olderDays))}
                   value={settings.parkedDays} onChange={(value) => void setOption("parkedDays", value)} disabled={disabled} theme={theme} />
               </OptionRow>
               <SwitchRow

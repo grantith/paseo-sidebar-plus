@@ -115,7 +115,7 @@ const placement = z.enum(FIELD_PLACEMENTS);
 
 export const RECENT_HOURS = ["1", "2", "6", "12"] as const;
 export const OLDER_DAYS = ["3", "7", "14", "30"] as const;
-export const PARKED_DAYS = ["30", "45", "60", "90"] as const;
+export const PARKED_DAYS = ["7", "14", "30", "45", "60", "90"] as const;
 export const FOCUS_DAYS = ["1", "2", "3", "7", "14", "30"] as const;
 
 /** Host-scoped (shared across devices) display preferences. Filters stay per device (`deviceDisplaySettings`). */
@@ -162,7 +162,9 @@ export const displaySettings = defineSettings({
     rowHeight: z.enum(ROW_HEIGHTS).default("default"),
     indentation: z.enum(INDENTATIONS).default("small"),
   }).overwrite((values) =>
-    values.olderDays === "30" && values.parkedDays === "30" ? { ...values, parkedDays: "45" } : values
+    Number(values.parkedDays) > Number(values.olderDays)
+      ? values
+      : { ...values, parkedDays: PARKED_DAYS.find((days) => Number(days) > Number(values.olderDays))! }
   ),
 });
 
