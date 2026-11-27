@@ -216,6 +216,7 @@
     "recentHours": "高亮时长（小时）",
     "olderDays": "淡化阈值（天）",
     "parkedDays": "进一步淡化阈值（天）",
+    "invalidCutoffs": "请输入 1 到 9999 的整数。首次淡化应晚于高亮结束时间，进一步淡化应晚于首次淡化。",
     "focus": "专注",
     "enableFocus": "开启专注模式",
     "waitingOutsideFocus": "专注模式外有 {{count}} 个工作区等待输入 →",

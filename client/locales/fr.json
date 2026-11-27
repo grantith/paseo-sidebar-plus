@@ -216,6 +216,7 @@
     "recentHours": "Mettre en valeur pendant (heures)",
     "olderDays": "Atténuer après (jours)",
     "parkedDays": "Atténuer davantage après (jours)",
+    "invalidCutoffs": "Saisissez des entiers de 1 à 9999. La mise en valeur doit se terminer avant la première atténuation, et la seconde doit venir après.",
     "focus": "Focus",
     "enableFocus": "Activer le mode focus",
     "waitingOutsideFocus": "En attente hors du mode focus : {{count}} →",

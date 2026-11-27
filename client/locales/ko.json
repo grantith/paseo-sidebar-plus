@@ -216,6 +216,7 @@
     "recentHours": "강조할 기간(시간)",
     "olderDays": "흐리게 표시할 기준(일)",
     "parkedDays": "더 흐리게 표시할 기준(일)",
+    "invalidCutoffs": "1~9999 사이의 정수를 입력하세요. 강조가 끝난 뒤에 흐리게 표시하고, 그보다 나중에 더 흐리게 표시해야 합니다.",
     "focus": "집중",
     "enableFocus": "집중 모드 켜기",
     "waitingOutsideFocus": "집중 모드 밖에서 입력 대기 중: {{count}}개 →",

@@ -1,7 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, Text, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, Text, TextInput, View } from "react-native";
 import {
   type ChecksDisplay,
   type DisplaySettings,
@@ -16,9 +16,8 @@ import {
   type TitleSource,
   FOCUS_DAYS,
   HOST_COLORS,
-  RECENT_HOURS,
-  OLDER_DAYS,
-  PARKED_DAYS,
+  type ActivityCutoffs,
+  validActivityCutoffs,
   ROW_FIELDS,
 } from "../shared/display-settings";
 import { useHosts } from "@getpaseo/plugin/client";
@@ -42,9 +41,7 @@ interface Option<Value extends string> {
   readonly value: Value;
 }
 
-const RECENT_OPTIONS = RECENT_HOURS.map((value) => ({ value }));
-const OLDER_OPTIONS = OLDER_DAYS.map((value) => ({ value }));
-const PARKED_OPTIONS = PARKED_DAYS.map((value) => ({ value }));
+const CUTOFF_KEYS = ["recentHours", "olderDays", "parkedDays"] as const;
 const FOCUS_OPTIONS = FOCUS_DAYS.map((value) => ({ value }));
 
 const PLACEMENT_OPTIONS: readonly Option<FieldPlacement>[] = [
@@ -268,6 +265,38 @@ function OptionRow({ label, theme, children }: { label: string; theme: PluginThe
       {children}
     </View>
   );
+}
+
+function ActivityEditor({ initial, theme, disabled, save, error }: {
+  initial: ActivityCutoffs; theme: PluginTheme; disabled: boolean;
+  save(values: ActivityCutoffs): Promise<boolean>; error?: string | null;
+}) {
+  const t = useT();
+  const [draft, setDraft] = useState<ActivityCutoffs>(() => ({
+    recentHours: initial.recentHours, olderDays: initial.olderDays, parkedDays: initial.parkedDays,
+  }));
+  const [saving, setSaving] = useState(false);
+  const valid = validActivityCutoffs(draft);
+  const dirty = CUTOFF_KEYS.some((key) => draft[key] !== initial[key]);
+  const canSave = dirty && valid && !disabled && !saving;
+  return <View>
+    {CUTOFF_KEYS.map((key) => {
+      const label = t(`options.${key}`);
+      return <OptionRow key={key} label={label} theme={theme}>
+        <TextInput accessibilityLabel={label} keyboardType="number-pad" editable={!disabled && !saving}
+          value={draft[key]} onChangeText={(text) => setDraft((prev) => ({ ...prev, [key]: text.trim() }))}
+          style={{ width: 80, padding: 6, color: theme.colors.foreground, borderColor: theme.colors.border, borderWidth: 1, borderRadius: 6 }} />
+      </OptionRow>;
+    })}
+    {!valid || error ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>
+      {!valid ? t("options.invalidCutoffs") : error}
+    </Text> : null}
+    <Pressable accessibilityRole="button" disabled={!canSave} accessibilityState={{ disabled: !canSave }}
+      onPress={async () => { setSaving(true); try { await save(draft); } finally { setSaving(false); } }}
+      style={{ alignSelf: "flex-end", padding: 8, opacity: canSave ? 1 : 0.5 }}>
+      <Text style={{ color: theme.colors.foreground }}>{t("common.save")}</Text>
+    </Pressable>
+  </View>;
 }
 
 const HOST_SWATCH = 14;
@@ -912,18 +941,10 @@ export function ViewOptionsHeader({
                 disabled={disabled}
                 theme={theme}
               />
-              <OptionRow label={t("options.recentHours")} theme={theme}>
-                <Segmented label={t("options.recentHours")} options={RECENT_OPTIONS} value={settings.recentHours}
-                  onChange={(value) => void setOption("recentHours", value)} disabled={disabled} theme={theme} />
-              </OptionRow>
-              <OptionRow label={t("options.olderDays")} theme={theme}>
-                <Segmented label={t("options.olderDays")} options={OLDER_OPTIONS} value={settings.olderDays}
-                  onChange={(value) => void setOption("olderDays", value)} disabled={disabled} theme={theme} />
-              </OptionRow>
-              <OptionRow label={t("options.parkedDays")} theme={theme}>
-                <Segmented label={t("options.parkedDays")} options={PARKED_OPTIONS.filter(({ value }) => Number(value) > Number(settings.olderDays))}
-                  value={settings.parkedDays} onChange={(value) => void setOption("parkedDays", value)} disabled={disabled} theme={theme} />
-              </OptionRow>
+              {open && <ActivityEditor key={`${settings.recentHours}/${settings.olderDays}/${settings.parkedDays}`}
+                initial={settings} theme={theme} disabled={disabled} error={state.saveError}
+                save={(values) => state.status === "ready"
+                  ? state.save({ ...state.values, ...values }, state.revision) : Promise.resolve(false)} />}
               <SwitchRow
                 label={t("options.manualOrder")}
                 value={settings.manualOrder}

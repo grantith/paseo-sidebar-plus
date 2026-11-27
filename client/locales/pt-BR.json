@@ -216,6 +216,7 @@
     "recentHours": "Destacar por (horas)",
     "olderDays": "Suavizar após (dias)",
     "parkedDays": "Suavizar ainda mais após (dias)",
+    "invalidCutoffs": "Insira números inteiros de 1 a 9999. O destaque deve terminar antes da primeira suavização, e a segunda deve ocorrer depois.",
     "focus": "Foco",
     "enableFocus": "Ativar modo de foco",
     "waitingOutsideFocus": "Aguardando fora do foco: {{count}} →",

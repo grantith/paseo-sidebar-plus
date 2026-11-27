@@ -216,6 +216,7 @@
     "recentHours": "Resaltar durante (horas)",
     "olderDays": "Atenuar después de (días)",
     "parkedDays": "Atenuar más después de (días)",
+    "invalidCutoffs": "Introduce enteros del 1 al 9999. El resaltado debe terminar antes de la primera atenuación, y la segunda debe venir después.",
     "focus": "Enfoque",
     "enableFocus": "Activar el modo de enfoque",
     "waitingOutsideFocus": "En espera fuera del enfoque: {{count}} →",

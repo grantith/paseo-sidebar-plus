@@ -216,6 +216,7 @@
     "recentHours": "Highlight within (hours)",
     "olderDays": "Soften after (days)",
     "parkedDays": "Soften further after (days)",
+    "invalidCutoffs": "Enter whole numbers from 1 to 9999. Highlight must end before softening starts, and the second softening must come later.",
     "focus": "Focus",
     "enableFocus": "Turn on focus mode",
     "waitingOutsideFocus": "{{count}} waiting outside Focus →",

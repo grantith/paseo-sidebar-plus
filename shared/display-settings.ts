@@ -113,21 +113,31 @@ export function densityMetrics(settings: DisplaySettings): DensityMetrics {
 
 const placement = z.enum(FIELD_PLACEMENTS);
 
-export const RECENT_HOURS = ["1", "2", "6", "12"] as const;
-export const OLDER_DAYS = ["3", "7", "14", "30"] as const;
-export const PARKED_DAYS = ["7", "14", "30", "45", "60", "90"] as const;
+export type ActivityCutoffs = { recentHours: string; olderDays: string; parkedDays: string };
+
+export function validActivityCutoffs({ recentHours, olderDays, parkedDays }: ActivityCutoffs): boolean {
+  const integer = /^[1-9]\d{0,3}$/;
+  return integer.test(recentHours) && integer.test(olderDays) && integer.test(parkedDays)
+    && Number(recentHours) < 24 * Number(olderDays) && Number(olderDays) < Number(parkedDays);
+}
 export const FOCUS_DAYS = ["1", "2", "3", "7", "14", "30"] as const;
 
 /** Host-scoped (shared across devices) display preferences. Filters stay per device (`deviceDisplaySettings`). */
 export const displaySettings = defineSettings({
   id: "display",
   scope: "host",
-  version: 2,
+  version: 3,
   migrate: (values, fromVersion) => {
-    if (fromVersion >= 2 || typeof values !== "object" || values === null) return values;
-    const { indentation } = values as { indentation?: unknown };
-    if (typeof indentation !== "string" || !(indentation in V1_INDENTATIONS)) return values;
-    return { ...values, indentation: V1_INDENTATIONS[indentation] };
+    if (fromVersion >= 3 || typeof values !== "object" || values === null) return values;
+    const next = { ...values } as Record<string, unknown>;
+    const { indentation } = next;
+    if (fromVersion < 2 && typeof indentation === "string" && indentation in V1_INDENTATIONS) {
+      next.indentation = V1_INDENTATIONS[indentation];
+    }
+    // Preserve the cutoff the preset editor displayed for overlapping legacy values.
+    const older = Number(next.olderDays ?? 7);
+    if (Number(next.parkedDays ?? 30) <= older) next.parkedDays = older < 7 ? "7" : older < 14 ? "14" : older < 30 ? "30" : "45";
+    return next;
   },
   schema: z.object({
     fields: z
@@ -154,18 +164,14 @@ export const displaySettings = defineSettings({
     showBackground: z.boolean().default(false),
     /** Show the last activity time on the right of line 1. */
     showLastActivity: z.boolean().default(true),
-    recentHours: z.enum(RECENT_HOURS).default("2").catch("2"),
-    olderDays: z.enum(OLDER_DAYS).default("7").catch("7"),
-    parkedDays: z.enum(PARKED_DAYS).default("30").catch("30"),
+    recentHours: z.string().default("2"),
+    olderDays: z.string().default("7"),
+    parkedDays: z.string().default("30"),
     focusDays: z.enum(FOCUS_DAYS).default("2").catch("2"),
     textSize: z.enum(TEXT_SIZES).default("default"),
     rowHeight: z.enum(ROW_HEIGHTS).default("default"),
     indentation: z.enum(INDENTATIONS).default("small"),
-  }).overwrite((values) =>
-    Number(values.parkedDays) > Number(values.olderDays)
-      ? values
-      : { ...values, parkedDays: PARKED_DAYS.find((days) => Number(days) > Number(values.olderDays))! }
-  ),
+  }).refine(validActivityCutoffs, { message: "Use integers from 1 to 9999 and strictly increasing activity cutoffs." }),
 });
 
 /**

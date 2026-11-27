@@ -216,6 +216,7 @@
     "recentHours": "強調する期間（時間）",
     "olderDays": "薄く表示するまで（日）",
     "parkedDays": "さらに薄く表示するまで（日）",
+    "invalidCutoffs": "1～9999の整数を入力してください。強調が終わった後に薄く表示し、さらに薄くする時点はその後に設定してください。",
     "focus": "集中",
     "enableFocus": "集中モードをオンにする",
     "waitingOutsideFocus": "集中モードの対象外で入力待ち：{{count}} 件 →",
