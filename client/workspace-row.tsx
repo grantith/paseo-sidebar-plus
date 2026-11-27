@@ -11,6 +11,7 @@ import { usePullRequestFieldValues } from "./pull-request-fields";
 import { useServiceFieldValues } from "./service-fields";
 import { STATUS_SLOT_SIZE, StatusIndicator } from "./status-indicator";
 import { lastActivityText, selectSnapshotFields, snapshotFieldText, useMinuteNow } from "./snapshot-fields";
+import { useWorkspaceUnread } from "./workspace-unread";
 
 type Navigation = PluginSidebarViewProps["navigation"];
 
@@ -158,6 +159,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
     archiving: item.archivingAt !== null,
   }));
   const snapshot = useWorkspace(reference, selectSnapshotFields);
+  const hasUnread = useWorkspaceUnread(reference);
   const metrics = useMemo(() => densityMetrics(settings), [settings]);
   const fieldFont = useMemo(
     () => ({ fontSize: metrics.secondaryFontSize, lineHeight: metrics.secondaryLineHeight }),
@@ -185,10 +187,11 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   const parked = faded && age > Number(settings.parkedDays) * 86_400_000;
   // While the host archives the workspace: spinner for the dot, "Archiving…" for the last activity, dimmed and inert.
   const archiving = workspace.archiving;
+  const unread = hasUnread && !active && !archiving;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t(archiving ? "a11y.archivingWorkspace" : "a11y.openWorkspace", { name: workspace.label })}
+      accessibilityLabel={t(archiving ? "a11y.archivingWorkspace" : unread ? "a11y.unreadWorkspace" : "a11y.openWorkspace", { name: workspace.label })}
       accessibilityState={{ selected: active, disabled: archiving, busy: archiving }}
       disabled={archiving}
       onPress={() => navigation.openWorkspace(reference)}
@@ -224,20 +227,25 @@ export const WorkspaceRow = memo(function WorkspaceRow({
         ) : (
           <StatusIndicator indicator={workspace.indicator} kind={workspace.kind} theme={theme} height={metrics.primaryLineHeight} />
         )}
-        <Text
-          numberOfLines={1}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            color: parked ? theme.colors.foregroundMuted : theme.colors.foreground,
-            opacity: faded && !parked ? 0.82 : 1,
-            fontWeight: active ? "600" : recent ? "500" : "normal",
-            fontSize: metrics.primaryFontSize,
-            lineHeight: metrics.primaryLineHeight,
-          }}
-        >
-          {workspace.label}
-        </Text>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              flexShrink: 1,
+              minWidth: 0,
+              color: parked ? theme.colors.foregroundMuted : theme.colors.foreground,
+              opacity: faded && !parked ? 0.82 : 1,
+              fontWeight: active ? "600" : recent ? "500" : "normal",
+              fontSize: metrics.primaryFontSize,
+              lineHeight: metrics.primaryLineHeight,
+            }}
+          >
+            {workspace.label}
+          </Text>
+          {unread && (
+            <View accessible={false} style={{ width: 5, height: 5, borderRadius: 3, flexShrink: 0, backgroundColor: theme.colors.accent }} />
+          )}
+        </View>
         {archiving ? (
           <Text
             style={{

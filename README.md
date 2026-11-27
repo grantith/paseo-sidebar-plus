@@ -52,6 +52,7 @@ You can switch back to the default sidebar in that same setting.
 ## See at a glance
 
 - A slim accent bar marks the open workspace. Faint inset dividers separate rows without adding height.
+- An unread mark beside the title means there is new activity to see. Opening the workspace clears the mark, not an outstanding request for input.
 - **Status** for running, needs input, attention, done, and failed.
 - **Pull request** number and state: open, draft, merged, or closed. Press it to open the PR.
 - **Checks** as passed, pending, or failed count.
@@ -66,6 +67,7 @@ You can switch back to the default sidebar in that same setting.
 - **Search** by title, branch, project, label, or host.
 - **Filters** by host, project, or label.
 - **Focus mode:** press **Alt+Shift+J** (**Option+Shift+J** on Mac) or use the focus button in the sidebar header to hide workspaces without a prompt in the last **2 days**. Press again to restore the list without changing your search or filters. Set the cutoff in **Display preferences**. Workspaces with no prompt are hidden while focusing; nothing is archived.
+- **Waiting outside Focus:** when only the time cutoff hides a workspace that needs input, a link below the search box opens it without disabling Focus. Press again to visit another waiting workspace. Your search and other filters still apply.
 - **Jump to current** brings the open workspace back into view.
 - **Sticky headings** on web and desktop.
 - **Group by** project, status, or label.

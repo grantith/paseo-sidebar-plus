@@ -121,6 +121,8 @@ const groupByProject = (workspace: Snapshot) => ({
 });
 const hideBackground = (workspace: Snapshot) => !workspace.background;
 const matchNone = () => false;
+const promptedSince = (workspace: Snapshot, since: number) =>
+  workspace.lastPromptAt != null && Date.parse(workspace.lastPromptAt) >= since;
 const byLabel = (workspace: Snapshot) => workspace.labels;
 const isPinned = (workspace: Snapshot) => workspace.pinnedAt != null;
 const isPinnedForeground = (workspace: Snapshot) => isPinned(workspace) && hideBackground(workspace);
@@ -632,24 +634,32 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   // and the stored collapse state applies again, untouched, once the search and filters are cleared.
   const viewCollapse = useViewCollapse(collapse, filtered);
   const { isCollapsed, toggle, pinnedCollapsed, togglePinned } = viewCollapse;
-  const matches = useMemo(
+  const beforeFocus = useMemo(
     () =>
-      filtered
+      filtersActive || searching
         ? (workspace: Snapshot) =>
-            (focusSince === null || (workspace.lastPromptAt != null && Date.parse(workspace.lastPromptAt) >= focusSince)) &&
+            (!backgroundWhere || backgroundWhere(workspace)) &&
             (!filtersActive || matchesFilters(workspace, filters)) &&
             matchesSearch(workspace, search, hostLabels.get(workspace.hostId) ?? workspace.hostId)
-        : null,
-    [filtered, focusSince, filtersActive, filters, search, hostLabels],
+        : backgroundWhere,
+    [backgroundWhere, filtersActive, filters, searching, search, hostLabels],
   );
   const where = useMemo(
-    () => (matches ? (workspace: Snapshot) => (!backgroundWhere || backgroundWhere(workspace)) && matches(workspace) : backgroundWhere),
-    [matches, backgroundWhere],
+    () => focusSince === null ? beforeFocus : (workspace: Snapshot) =>
+      promptedSince(workspace, focusSince) && (!beforeFocus || beforeFocus(workspace)),
+    [beforeFocus, focusSince],
   );
   const pinnedWhere = useMemo(
-    () => (matches ? (workspace: Snapshot) => pinnedBackgroundWhere(workspace) && matches(workspace) : pinnedBackgroundWhere),
-    [matches, pinnedBackgroundWhere],
+    () => (where ? (workspace: Snapshot) => isPinned(workspace) && where(workspace) : isPinned),
+    [where],
   );
+  const waitingWhere = useMemo(
+    () => focusSince === null ? matchNone : (workspace: Snapshot) =>
+      workspace.indicator === "needs_input" && workspace.archivingAt === null &&
+      !promptedSince(workspace, focusSince) && (!beforeFocus || beforeFocus(workspace)),
+    [beforeFocus, focusSince],
+  );
+  const waiting = useWorkspaces({ where: waitingWhere, orderBy: byStatusTime });
   const grouped = useWorkspaces({ where, orderBy: SORTERS[settings.sort], groupBy: groupByProject });
   const pinnedByTime = useWorkspaces({ where: pinnedWhere, orderBy: byPinnedAt });
   const grouping = settings.grouping;
@@ -1100,7 +1110,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     ? (menuGroupParent ? membersOf(menuGroup.id) : allMembersOf(menuGroup.id)).map((project) => String(project.key))
     : [];
   return (
-    <WorkspaceDescriptorFeed hosts={hosts}>
+    <WorkspaceDescriptorFeed hosts={hosts} activeWorkspace={active.workspace}>
       <View style={{ flex: 1 }}>
         <ViewOptionsHeader
           theme={theme}
@@ -1113,6 +1123,24 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
           search={<SearchBox value={query} onChange={setQuery} theme={theme} />}
           rightInset={scrollbarGutter}
         />
+        {waiting.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              const current = waiting.findIndex((reference) => reference.key === activeKey);
+              navigation.openWorkspace(waiting[(current + 1) % waiting.length]);
+            }}
+            style={({ pressed }) => ({
+              paddingHorizontal: HEADING_INSET,
+              paddingVertical: 2,
+              backgroundColor: pressed ? theme.colors.surface2 : undefined,
+            })}
+          >
+            <Text style={{ color: theme.colors.foregroundMuted, fontSize: metrics.secondaryFontSize, lineHeight: metrics.secondaryLineHeight }}>
+              {t("options.waitingOutsideFocus", { count: waiting.length })}
+            </Text>
+          </Pressable>
+        ) : null}
         <View ref={jump.viewportRef} collapsable={false} style={{ flex: 1 }}>
           <ScrollView
             ref={drag.scrollRef}
