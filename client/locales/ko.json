@@ -212,6 +212,8 @@
     "hostColors": "호스트 색상",
     "showBackground": "백그라운드 워크스페이스 표시",
     "showLastActivity": "최근 활동 표시",
+    "recentHours": "강조할 기간(시간)",
+    "olderDays": "흐리게 표시할 기준(일)",
     "manualOrder": "수동 정렬",
     "sort": "정렬",
     "checks": "검사",

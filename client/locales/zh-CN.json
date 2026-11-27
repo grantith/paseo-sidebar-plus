@@ -212,6 +212,8 @@
     "hostColors": "主机颜色",
     "showBackground": "显示后台工作区",
     "showLastActivity": "显示最近活动",
+    "recentHours": "高亮时长（小时）",
+    "olderDays": "淡化阈值（天）",
     "manualOrder": "手动排序",
     "sort": "排序",
     "checks": "检查",

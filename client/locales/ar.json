@@ -228,6 +228,8 @@
     "hostColors": "ألوان المضيفين",
     "showBackground": "إظهار مساحات العمل الخلفية",
     "showLastActivity": "إظهار آخر نشاط",
+    "recentHours": "إبراز النشاط خلال (ساعات)",
+    "olderDays": "تخفيف العنوان بعد (أيام)",
     "manualOrder": "ترتيب يدوي",
     "sort": "الترتيب",
     "checks": "الفحوص",

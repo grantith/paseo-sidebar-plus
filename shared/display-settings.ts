@@ -113,6 +113,9 @@ export function densityMetrics(settings: DisplaySettings): DensityMetrics {
 
 const placement = z.enum(FIELD_PLACEMENTS);
 
+export const RECENT_HOURS = ["1", "2", "6", "12"] as const;
+export const OLDER_DAYS = ["3", "7", "14", "30"] as const;
+
 /** Host-scoped (shared across devices) display preferences. Filters stay per device (`deviceDisplaySettings`). */
 export const displaySettings = defineSettings({
   id: "display",
@@ -149,6 +152,8 @@ export const displaySettings = defineSettings({
     showBackground: z.boolean().default(false),
     /** Show the last activity time on the right of line 1. */
     showLastActivity: z.boolean().default(true),
+    recentHours: z.enum(RECENT_HOURS).default("2").catch("2"),
+    olderDays: z.enum(OLDER_DAYS).default("7").catch("7"),
     textSize: z.enum(TEXT_SIZES).default("default"),
     rowHeight: z.enum(ROW_HEIGHTS).default("default"),
     indentation: z.enum(INDENTATIONS).default("small"),

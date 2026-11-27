@@ -212,6 +212,8 @@
     "hostColors": "ホストの色",
     "showBackground": "バックグラウンドのワークスペースを表示",
     "showLastActivity": "最終アクティビティを表示",
+    "recentHours": "強調する期間（時間）",
+    "olderDays": "薄く表示するまで（日）",
     "manualOrder": "手動で並べ替え",
     "sort": "並べ替え",
     "checks": "チェック",

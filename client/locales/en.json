@@ -212,6 +212,8 @@
     "hostColors": "Host colors",
     "showBackground": "Show background workspaces",
     "showLastActivity": "Show last activity",
+    "recentHours": "Highlight within (hours)",
+    "olderDays": "Soften after (days)",
     "manualOrder": "Manual order",
     "sort": "Sort",
     "checks": "Checks",

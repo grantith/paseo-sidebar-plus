@@ -15,6 +15,8 @@ import {
   type TextSize,
   type TitleSource,
   HOST_COLORS,
+  RECENT_HOURS,
+  OLDER_DAYS,
   ROW_FIELDS,
 } from "../shared/display-settings";
 import { useHosts } from "@getpaseo/plugin/client";
@@ -34,9 +36,12 @@ const FIELD_LABELS: Record<RowField, MessageKey> = {
 };
 
 interface Option<Value extends string> {
-  readonly label: MessageKey;
+  readonly label?: MessageKey; // Numeric threshold options use the value; their row label supplies the unit.
   readonly value: Value;
 }
+
+const RECENT_OPTIONS = RECENT_HOURS.map((value) => ({ value }));
+const OLDER_OPTIONS = OLDER_DAYS.map((value) => ({ value }));
 
 const PLACEMENT_OPTIONS: readonly Option<FieldPlacement>[] = [
   { label: "options.line2", value: "line2" },
@@ -192,12 +197,13 @@ function Segmented<Value extends string>({
       />
       {options.map((option) => {
         const selected = option.value === value;
+        const text = option.label ? t(option.label) : option.value;
         return (
           <Pressable
             key={option.value}
             accessibilityRole="radio"
             accessibilityState={{ selected, disabled }}
-            accessibilityLabel={t("a11y.option", { name: label, value: t(option.label) })}
+            accessibilityLabel={t("a11y.option", { name: label, value: text })}
             disabled={disabled}
             onPress={() => {
               if (!selected) onChange(option.value);
@@ -218,7 +224,7 @@ function Segmented<Value extends string>({
                 color: theme.colors.foreground,
               }}
             >
-              {t(option.label)}
+              {text}
             </Text>
           </Pressable>
         );
@@ -870,6 +876,14 @@ export function ViewOptionsHeader({
                 disabled={disabled}
                 theme={theme}
               />
+              <OptionRow label={t("options.recentHours")} theme={theme}>
+                <Segmented label={t("options.recentHours")} options={RECENT_OPTIONS} value={settings.recentHours}
+                  onChange={(value) => void setOption("recentHours", value)} disabled={disabled} theme={theme} />
+              </OptionRow>
+              <OptionRow label={t("options.olderDays")} theme={theme}>
+                <Segmented label={t("options.olderDays")} options={OLDER_OPTIONS} value={settings.olderDays}
+                  onChange={(value) => void setOption("olderDays", value)} disabled={disabled} theme={theme} />
+              </OptionRow>
               <SwitchRow
                 label={t("options.manualOrder")}
                 value={settings.manualOrder}
