@@ -134,9 +134,14 @@ export const displaySettings = defineSettings({
     if (fromVersion < 2 && typeof indentation === "string" && indentation in V1_INDENTATIONS) {
       next.indentation = V1_INDENTATIONS[indentation];
     }
-    // Preserve the cutoff the preset editor displayed for overlapping legacy values.
-    const older = Number(next.olderDays ?? 7);
-    if (Number(next.parkedDays ?? 30) <= older) next.parkedDays = older < 7 ? "7" : older < 14 ? "14" : older < 30 ? "30" : "45";
+    // Reproduce v2's enum fallbacks before resolving overlapping presets.
+    const preset = (value: unknown, choices: string[], fallback: string) =>
+      typeof value === "string" && choices.includes(value) ? value : fallback;
+    next.recentHours = preset(next.recentHours, ["1", "2", "6", "12"], "2");
+    const older = preset(next.olderDays, ["3", "7", "14", "30"], "7");
+    const parked = preset(next.parkedDays, ["7", "14", "30", "45", "60", "90"], "30");
+    next.olderDays = older;
+    next.parkedDays = Number(parked) > Number(older) ? parked : older === "30" ? "45" : older === "14" ? "30" : "14";
     return next;
   },
   schema: z.object({

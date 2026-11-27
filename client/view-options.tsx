@@ -272,9 +272,12 @@ function ActivityEditor({ initial, theme, disabled, save, error }: {
   save(values: ActivityCutoffs): Promise<boolean>; error?: string | null;
 }) {
   const t = useT();
-  const [draft, setDraft] = useState<ActivityCutoffs>(() => ({
-    recentHours: initial.recentHours, olderDays: initial.olderDays, parkedDays: initial.parkedDays,
-  }));
+  const [edits, setEdits] = useState<Partial<ActivityCutoffs>>({});
+  const draft = {
+    recentHours: edits.recentHours ?? initial.recentHours,
+    olderDays: edits.olderDays ?? initial.olderDays,
+    parkedDays: edits.parkedDays ?? initial.parkedDays,
+  };
   const [saving, setSaving] = useState(false);
   const valid = validActivityCutoffs(draft);
   const dirty = CUTOFF_KEYS.some((key) => draft[key] !== initial[key]);
@@ -284,7 +287,7 @@ function ActivityEditor({ initial, theme, disabled, save, error }: {
       const label = t(`options.${key}`);
       return <OptionRow key={key} label={label} theme={theme}>
         <TextInput accessibilityLabel={label} keyboardType="number-pad" editable={!disabled && !saving}
-          value={draft[key]} onChangeText={(text) => setDraft((prev) => ({ ...prev, [key]: text.trim() }))}
+          value={draft[key]} onChangeText={(text) => setEdits((prev) => ({ ...prev, [key]: text.trim() }))}
           style={{ width: 80, padding: 6, color: theme.colors.foreground, borderColor: theme.colors.border, borderWidth: 1, borderRadius: 6 }} />
       </OptionRow>;
     })}
@@ -292,7 +295,10 @@ function ActivityEditor({ initial, theme, disabled, save, error }: {
       {!valid ? t("options.invalidCutoffs") : error}
     </Text> : null}
     <Pressable accessibilityRole="button" disabled={!canSave} accessibilityState={{ disabled: !canSave }}
-      onPress={async () => { setSaving(true); try { await save(draft); } finally { setSaving(false); } }}
+      onPress={async () => {
+        setSaving(true);
+        try { if (await save(draft)) setEdits({}); } finally { setSaving(false); }
+      }}
       style={{ alignSelf: "flex-end", padding: 8, opacity: canSave ? 1 : 0.5 }}>
       <Text style={{ color: theme.colors.foreground }}>{t("common.save")}</Text>
     </Pressable>
@@ -941,7 +947,7 @@ export function ViewOptionsHeader({
                 disabled={disabled}
                 theme={theme}
               />
-              {open && <ActivityEditor key={`${settings.recentHours}/${settings.olderDays}/${settings.parkedDays}`}
+              {open && <ActivityEditor
                 initial={settings} theme={theme} disabled={disabled} error={state.saveError}
                 save={(values) => state.status === "ready"
                   ? state.save({ ...state.values, ...values }, state.revision) : Promise.resolve(false)} />}
