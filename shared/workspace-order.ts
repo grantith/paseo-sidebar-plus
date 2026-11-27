@@ -6,18 +6,10 @@ const workspaceOrderSchema = z.object({
 });
 
 /**
- * Host-scoped (shared across devices) manual workspace order for "Manual order", keyed by project key
+ * Device-local manual workspace order for "Manual order", keyed by project key
  * (`ProjectRef.key`), as workspace ref keys. Unlisted workspaces keep their sort-order slot (see `applyStoredOrder`).
  */
 export const workspaceOrderSettings = defineSettings({
-  id: "workspace-order",
-  scope: "host",
-  version: 1,
-  schema: workspaceOrderSchema,
-});
-
-/** The device-scoped document this order was stored in before it moved to the host; read only to copy it there once. */
-export const deviceWorkspaceOrderSettings = defineSettings({
   id: "workspace-order",
   scope: "device",
   version: 1,

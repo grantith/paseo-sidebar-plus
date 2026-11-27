@@ -254,13 +254,14 @@
     },
     "selectAll": "すべて選択",
     "selectAllIn": "{{name}} をすべて選択",
-    "notSelectedByDefault": "既定では選択されません",
+    "protected": "アーカイブできません",
     "reason": {
       "running": "実行中",
       "needsInput": "入力待ち",
       "pinned": "ピン留め",
       "open": "表示中",
-      "openPr": "オープンな PR"
+      "openPr": "オープンな PR",
+      "unverified": "ワークスペースまたは PR の状態を確認できません"
     },
     "selectedCount": "{{count}}件選択",
     "archiveCount_one": "{{count}}件のワークスペースをアーカイブ",

@@ -254,13 +254,14 @@
     },
     "selectAll": "모두 선택",
     "selectAllIn": "{{name}} 모두 선택",
-    "notSelectedByDefault": "기본으로 선택되지 않음",
+    "protected": "보관할 수 없음",
     "reason": {
       "running": "실행 중",
       "needsInput": "입력 필요",
       "pinned": "고정됨",
       "open": "현재 열림",
-      "openPr": "열린 PR"
+      "openPr": "열린 PR",
+      "unverified": "작업 공간 또는 PR 상태를 확인할 수 없음"
     },
     "selectedCount": "{{count}}개 선택됨",
     "archiveCount_one": "워크스페이스 {{count}}개 보관",

@@ -48,7 +48,10 @@ export function selectPullRequestFields(descriptor: WorkspaceDescriptor | null):
   if (!pr) return null;
   return {
     number: pr.number ?? null,
-    url: pr.url || null,
+    // Bind the click target to the reported public GitHub repository and PR number.
+    url: descriptor?.forgeWeb?.host === "github.com" && pr.repoOwner && /^[a-z\d-]+$/i.test(pr.repoOwner)
+      && pr.repoName && /^(?!\.{1,2}$)[\w.-]+$/.test(pr.repoName) && Number.isSafeInteger(pr.number) && pr.number! > 0
+      && pr.url === `https://github.com/${pr.repoOwner}/${pr.repoName}/pull/${pr.number}` ? pr.url : null,
     state: pullRequestState(pr),
     checks: checksState(pr),
     failedChecks: (pr.checks ?? []).filter((check) => check.status === "failure").length,

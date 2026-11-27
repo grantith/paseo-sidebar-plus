@@ -1,6 +1,6 @@
 {
   "worktree": {
-    "setup": "npm ci"
+    "setup": "npm ci --ignore-scripts"
   },
   "scripts": {
     "typecheck": { "command": "npm run typecheck" },

@@ -1,16 +1,15 @@
 import type { PluginTheme, PluginWorkspaceSnapshot, WorkspaceIndicator } from "@getpaseo/plugin";
 import { type WorkspaceRef, usePaseo, useWorkspace, useWorkspaces } from "@getpaseo/plugin/client";
 import { FlatList, Icon, Modal, TextInput, useToast } from "@getpaseo/plugin/client/ui";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Button } from "./group-editor";
 import { type MessageKey, useT } from "./i18n";
 import type { ProjectTarget } from "./move-project";
-import { selectPullRequestFields } from "./pull-request-fields";
 import { useMinuteNow } from "./snapshot-fields";
 import { StatusIndicator } from "./status-indicator";
 import { BackButton } from "./workspace-actions";
-import { descriptorKey, useDescriptorLookup } from "./workspace-descriptors";
+import { descriptorKey, useDescriptorLookup, type WorkspaceDescriptor } from "./workspace-descriptors";
 
 type Snapshot = PluginWorkspaceSnapshot;
 
@@ -18,9 +17,8 @@ type Snapshot = PluginWorkspaceSnapshot;
 const CONCURRENCY = 3;
 const IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 const ROW_LINE_HEIGHT = 18;
-/** Height of the list body; the header and footer stay fixed around it. */
 
-/** Sections selected by default, in Paseo's status order. Running and needs input are never selected by default. */
+/** Only these visible status sections can contribute archive targets. */
 const SELECTABLE_SECTIONS: readonly { indicator: WorkspaceIndicator; title: MessageKey }[] = [
   { indicator: "failed", title: "statusSection.failed" },
   { indicator: "attention", title: "statusSection.readyToReview" },
@@ -28,7 +26,7 @@ const SELECTABLE_SECTIONS: readonly { indicator: WorkspaceIndicator; title: Mess
 ];
 const STATUS_ORDER: readonly WorkspaceIndicator[] = ["needs_input", "failed", "attention", "running", "done"];
 
-type Reason = "running" | "needsInput" | "pinned" | "open" | "openPr";
+type Reason = "running" | "needsInput" | "pinned" | "open" | "openPr" | "unverified";
 type Chip = "done" | "merged" | "idle" | "all" | "none";
 const CHIPS: readonly Chip[] = ["done", "merged", "idle", "all", "none"];
 
@@ -42,8 +40,29 @@ function byTimeDesc(a: string | null, b: string | null): number {
 
 const byStatusTime = (a: Snapshot, b: Snapshot) =>
   byTimeDesc(a.statusEnteredAt, b.statusEnteredAt) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
-const perWorkspace = (workspace: Snapshot) => ({ key: workspace.ref.key, title: workspace.title ?? workspace.name });
+const byProjectId = (workspace: Snapshot) => workspace.projectId;
 const byIndicator = (workspace: Snapshot) => workspace.indicator;
+
+/** Use the connected host's reported status; the plugin has no independent forge connection. */
+function archiveState(d: WorkspaceDescriptor | null, ref: WorkspaceRef, projectId: string, includeBackground: boolean) {
+  if (
+    !d || d.id !== ref.id || d.projectId !== projectId || d.archivingAt !== null ||
+    (!includeBackground && d.background !== false)
+  ) return "unverified";
+  if (d.status === "running") return "running";
+  if (d.status === "needs_input") return "needsInput";
+  if (!SELECTABLE_SECTIONS.some((section) => section.indicator === d.status)) return "unverified";
+  if (d.pinnedAt !== null) return typeof d.pinnedAt === "string" ? "pinned" : "unverified";
+  const runtime = d.githubRuntime;
+  if (!runtime || runtime.error || runtime.featuresEnabled !== true) return "unverified";
+  const pr = runtime.pullRequest;
+  if (pr === null) return "none";
+  if (!pr || typeof pr.state !== "string" || typeof pr.isMerged !== "boolean") return "unverified";
+  const state = pr.state.toLowerCase();
+  if (state === "open" || state === "draft" || pr.isDraft) return "openPr";
+  if (state === "merged" || (state === "closed" && pr.isMerged)) return "merged";
+  return state === "closed" ? "closed" : "unverified";
+}
 
 function isIdle(workspace: Snapshot, now: number): boolean {
   const last = workspace.lastPromptAt ?? workspace.createdAt;
@@ -112,7 +131,8 @@ const WorkspaceChoice = memo(function WorkspaceChoice({
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={row.title}
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled: reasons.length > 0 }}
+      disabled={reasons.length > 0}
       onPress={() => onToggle(reference.key)}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
         flexDirection: "row",
@@ -152,7 +172,7 @@ function SectionHeader({
   title: string;
   keys: readonly string[];
   selected: ReadonlySet<string>;
-  onSetMany(keys: readonly string[], checked: boolean): void;
+  onSetMany?(keys: readonly string[], checked: boolean): void;
   theme: PluginTheme;
 }) {
   const t = useT();
@@ -163,7 +183,7 @@ function SectionHeader({
       <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, color: theme.colors.foregroundMuted, fontSize: 12, fontWeight: "600" }}>
         {title} · {keys.length}
       </Text>
-      <Pressable
+      {onSetMany ? <Pressable
         accessibilityRole="checkbox"
         accessibilityLabel={t("bulkArchive.selectAllIn", { name: title })}
         accessibilityState={{ checked: all ? true : count > 0 ? "mixed" : false }}
@@ -173,7 +193,7 @@ function SectionHeader({
       >
         <Checkbox checked={all} mixed={count > 0} theme={theme} />
         <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{t("bulkArchive.selectAll")}</Text>
-      </Pressable>
+      </Pressable> : null}
     </View>
   );
 }
@@ -202,6 +222,7 @@ function ChipButton({ label, onPress, theme }: { label: string; onPress(): void;
 interface Target {
   ref: WorkspaceRef;
   title: string;
+  projectId: string;
 }
 type Run =
   | { phase: "running"; total: number; finished: number; cancelling: boolean }
@@ -212,15 +233,14 @@ function BulkArchiveBody({
   activeKey,
   includeBackground,
   onClose,
-  cancelRef,
+  session,
   theme,
 }: {
   project: ProjectTarget;
   activeKey: string | null;
   includeBackground: boolean;
   onClose(): void;
-  /** Set to true to stop starting new archives (sheet closed or Cancel pressed). */
-  cancelRef: { current: boolean };
+  session: { dismissed: boolean };
   theme: PluginTheme;
 }) {
   const t = useT();
@@ -229,8 +249,16 @@ function BulkArchiveBody({
   const now = useMinuteNow();
   const lookup = useDescriptorLookup();
   const [query, setQuery] = useState("");
-  const [manual, setManual] = useState<Set<string> | null>(null);
+  const [manual, setManual] = useState(() => new Set<string>());
   const [run, setRun] = useState<Run | null>(null);
+  const runToken = useRef<{ cancelled: boolean } | null>(null);
+  useLayoutEffect(() => {
+    session.dismissed = false;
+    return () => {
+      session.dismissed = true;
+      runToken.current = null;
+    };
+  }, [session]);
   const needle = query.trim().toLowerCase();
 
   const inProject = useCallback(
@@ -238,7 +266,7 @@ function BulkArchiveBody({
       workspace.project.key === project.key && workspace.archivingAt === null && (includeBackground || !workspace.background),
     [project.key, includeBackground],
   );
-  const workspaces = useWorkspaces({ where: inProject, orderBy: byStatusTime, groupBy: perWorkspace });
+  const workspaces = useWorkspaces({ where: inProject, groupBy: byProjectId });
   const byStatus = useWorkspaces({ where: inProject, orderBy: byStatusTime, groupBy: byIndicator });
   const pinned = useWorkspaces({ where: useCallback((w: Snapshot) => inProject(w) && w.pinnedAt !== null, [inProject]) });
   const idle = useWorkspaces({ where: useCallback((w: Snapshot) => inProject(w) && isIdle(w, now), [inProject, now]) });
@@ -253,12 +281,12 @@ function BulkArchiveBody({
 
   const model = useMemo(() => {
     const refs = new Map<string, WorkspaceRef>();
-    const titles = new Map<string, string>();
+    const projectIds = new Map<string, string>();
     for (const group of workspaces) {
-      const ref = group.items[0];
-      if (!ref) continue;
-      refs.set(ref.key, ref);
-      titles.set(ref.key, group.title ?? ref.key);
+      for (const ref of group.items) {
+        refs.set(ref.key, ref);
+        projectIds.set(ref.key, group.key);
+      }
     }
     const indicatorOf = new Map<string, WorkspaceIndicator>();
     const statusKeys = new Map<WorkspaceIndicator, string[]>();
@@ -268,40 +296,30 @@ function BulkArchiveBody({
       for (const key of keys) indicatorOf.set(key, group.key as WorkspaceIndicator);
     }
     const pinnedKeys = new Set(pinned.map((ref) => ref.key));
-    const prState = new Map<string, string>();
-    for (const ref of refs.values()) {
-      const state = selectPullRequestFields(lookup(descriptorKey(ref.hostId, ref.id)))?.state;
-      if (state) prState.set(ref.key, state);
-    }
     const reasons = new Map<string, Reason[]>();
-    for (const key of refs.keys()) {
+    const merged = new Set<string>();
+    for (const [key, ref] of refs) {
       const list: Reason[] = [];
       const indicator = indicatorOf.get(key);
       if (indicator === "running") list.push("running");
       if (indicator === "needs_input") list.push("needsInput");
       if (pinnedKeys.has(key)) list.push("pinned");
       if (key === activeKey) list.push("open");
-      const pr = prState.get(key);
-      if (pr === "open" || pr === "draft") list.push("openPr");
+      const state = archiveState(lookup(descriptorKey(ref.hostId, ref.id)), ref, projectIds.get(key)!, includeBackground);
+      if (state === "merged") merged.add(key);
+      else if (state !== "none" && state !== "closed" && !list.includes(state)) list.push(state);
       if (list.length > 0) reasons.set(key, list);
     }
-    const eligible = [...refs.keys()].filter((key) => !reasons.has(key));
-    return { refs, titles, indicatorOf, statusKeys, prState, reasons, eligible };
-  }, [workspaces, byStatus, pinned, lookup, activeKey]);
+    return { refs, projectIds, indicatorOf, statusKeys, merged, reasons };
+  }, [workspaces, byStatus, pinned, lookup, activeKey, includeBackground]);
 
   const visible = useMemo(() => new Set(matching.map((ref) => ref.key)), [matching]);
   const idleKeys = useMemo(() => new Set(idle.map((ref) => ref.key)), [idle]);
 
-  // Until the user changes the selection, every eligible workspace is selected (and follows live updates).
-  const selected = useMemo(() => {
-    const base = manual ?? new Set(model.eligible);
-    return new Set([...base].filter((key) => model.refs.has(key)));
-  }, [manual, model]);
-
   const items = useMemo(() => {
     const list: ListItem[] = [];
     for (const section of SELECTABLE_SECTIONS) {
-      const keys = (model.statusKeys.get(section.indicator) ?? []).filter((key) => visible.has(key) && !model.reasons.has(key));
+      const keys = (model.statusKeys.get(section.indicator) ?? []).filter((key) => visible.has(key) && model.refs.has(key) && !model.reasons.has(key));
       if (keys.length === 0) continue;
       list.push({ type: "header", id: `h:${section.indicator}`, title: t(section.title), keys });
       for (const key of keys) list.push({ type: "row", id: key, ref: model.refs.get(key)!, reasons: [] });
@@ -310,25 +328,32 @@ function BulkArchiveBody({
       (model.statusKeys.get(indicator) ?? []).filter((key) => visible.has(key) && model.reasons.has(key)),
     );
     if (held.length > 0) {
-      list.push({ type: "header", id: "h:held", title: t("bulkArchive.notSelectedByDefault"), keys: held });
+      list.push({ type: "header", id: "h:held", title: t("bulkArchive.protected"), keys: held });
       for (const key of held) list.push({ type: "row", id: key, ref: model.refs.get(key)!, reasons: model.reasons.get(key)! });
     }
     return list;
   }, [model, visible, t]);
 
+  const eligible = useMemo(() => items.flatMap((item) => item.type === "row" && !item.reasons.length ? [item.ref.key] : []), [items]);
+  const selected = useMemo(() => new Set(eligible.filter((key) => manual.has(key))), [eligible, manual]);
+  const latestSelected = useRef(selected);
+  useLayoutEffect(() => {
+    latestSelected.current = selected;
+  }, [selected]);
+
   const toggle = useCallback(
     (key: string) =>
       setManual((current) => {
-        const next = new Set(current ?? selected);
+        const next = new Set(current);
         if (next.has(key)) next.delete(key);
         else next.add(key);
         return next;
       }),
-    [selected],
+    [],
   );
   const setMany = (keys: readonly string[], checked: boolean) =>
     setManual((current) => {
-      const next = new Set(current ?? selected);
+      const next = new Set(current);
       for (const key of keys) {
         if (checked) next.add(key);
         else next.delete(key);
@@ -336,13 +361,12 @@ function BulkArchiveBody({
       return next;
     });
 
-  // Quick-select chips replace the selection with the matching visible workspaces; never ones held back by default.
+  // Quick picks and the footer count use the same set of visible, selectable rows.
   const applyChip = (chip: Chip) => {
     if (chip === "none") return setManual(new Set());
-    const keys = model.eligible.filter((key) => {
-      if (!visible.has(key)) return false;
+    const keys = eligible.filter((key) => {
       if (chip === "done") return model.indicatorOf.get(key) === "done";
-      if (chip === "merged") return model.prState.get(key) === "merged";
+      if (chip === "merged") return model.merged.has(key);
       if (chip === "idle") return idleKeys.has(key);
       return true;
     });
@@ -350,9 +374,15 @@ function BulkArchiveBody({
   };
 
   const archive = async () => {
-    const targets: Target[] = [...selected].map((key) => ({ ref: model.refs.get(key)!, title: model.titles.get(key) ?? key }));
-    if (targets.length === 0) return;
-    cancelRef.current = false;
+    if (session.dismissed || runToken.current || !selected.size) return;
+    const targets: Target[] = [...selected].map((key) => {
+      const ref = model.refs.get(key)!;
+      const d = lookup(descriptorKey(ref.hostId, ref.id));
+      return { ref, title: d?.title ?? d?.name ?? ref.id, projectId: model.projectIds.get(key)! };
+    });
+    const token = { cancelled: false };
+    runToken.current = token;
+    const attached = () => !session.dismissed && runToken.current === token;
     const total = targets.length;
     let next = 0;
     let finished = 0;
@@ -360,22 +390,31 @@ function BulkArchiveBody({
     const failures: { title: string; error: string }[] = [];
     setRun({ phase: "running", total, finished: 0, cancelling: false });
     const worker = async () => {
-      while (!cancelRef.current && next < targets.length) {
+      while (attached() && !token.cancelled && next < targets.length) {
         const target = targets[next++]!;
         try {
-          const result = await paseo.workspaces.ref(target.ref).archive();
+          const { ref, projectId } = target;
+          const handle = paseo.workspaces.ref(ref);
+          const state = archiveState(lookup(descriptorKey(ref.hostId, ref.id)), ref, projectId, includeBackground);
+          if (state !== "none" && state !== "merged" && state !== "closed") {
+            throw new Error(t(`bulkArchive.reason.${state}`));
+          }
+          if (!latestSelected.current.has(ref.key)) throw new Error(t("bulkArchive.protected"));
+          const result = await handle.archive();
           if (result.error) failures.push({ title: target.title, error: result.error });
           else archived += 1;
         } catch (failure) {
           failures.push({ title: target.title, error: errorText(failure) });
         }
+        if (!attached()) return;
         finished += 1;
         setRun((current) => (current?.phase === "running" ? { ...current, finished } : current));
       }
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, total) }, worker));
+    if (!attached()) return;
     const cancelled = total - finished;
-    if (failures.length === 0 && cancelled === 0) {
+    if (!token.cancelled && failures.length === 0 && cancelled === 0) {
       toast.show(t("bulkArchive.archivedToast", { count: archived }), { variant: "success" });
       onClose();
       return;
@@ -401,7 +440,7 @@ function BulkArchiveBody({
             label={t("bulkArchive.cancelRest")}
             disabled={run.cancelling}
             onPress={() => {
-              cancelRef.current = true;
+              if (runToken.current) runToken.current.cancelled = true;
               setRun({ ...run, cancelling: true });
             }}
             theme={theme}
@@ -510,7 +549,7 @@ function BulkArchiveBody({
         }
         renderItem={({ item }) =>
           item.type === "header" ? (
-            <SectionHeader title={item.title} keys={item.keys} selected={selected} onSetMany={setMany} theme={theme} />
+            <SectionHeader title={item.title} keys={item.keys} selected={selected} onSetMany={item.id === "h:held" ? undefined : setMany} theme={theme} />
           ) : (
             <WorkspaceChoice
               reference={item.ref}
@@ -522,6 +561,11 @@ function BulkArchiveBody({
           )
         }
       />
+      <Text style={{ paddingHorizontal: 12, color: theme.colors.statusDanger, fontSize: 12 }}>
+        {t("workspaceMenu.archiveConfirm", {
+          name: `${t("bulkArchive.selectedCount", { count })} · ${project.title}`,
+        })}
+      </Text>
       <View
         style={{
           flexDirection: "row",
@@ -559,7 +603,7 @@ export function BulkArchiveModal({
   theme,
 }: {
   project: ProjectTarget | null;
-  /** The open workspace's key; it is never selected by default. */
+  /** The open workspace is protected from bulk archive. */
   activeKey: string | null;
   /** Lists background workspaces too (the view's "Show background workspaces" setting). */
   includeBackground: boolean;
@@ -569,18 +613,18 @@ export function BulkArchiveModal({
   theme: PluginTheme;
 }) {
   const t = useT();
-  const cancelRef = useRef(false);
-  // Closing the sheet stops starting new archives; ones already sent finish on the host.
-  useEffect(() => {
-    if (project === null) cancelRef.current = true;
-  }, [project]);
+  const session = useMemo(() => ({ dismissed: false }), [project?.key]);
+  const dismiss = () => {
+    session.dismissed = true;
+    onClose();
+  };
   return (
     <Modal
-      title={project ? t("bulkArchive.title", { name: project.title }) : t("bulkArchive.fallbackTitle")}
-      icon={project && onBack ? <BackButton onPress={() => onBack(project)} theme={theme} /> : undefined}
+      title={project ? t("bulkArchive.title", { name: `${project.title} (${project.key})` }) : t("bulkArchive.fallbackTitle")}
+      icon={project && onBack ? <BackButton onPress={() => { session.dismissed = true; onBack(project); }} theme={theme} /> : undefined}
       open={project !== null}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next) dismiss();
       }}
     >
       <Modal.Content scrollable={false} contentContainerStyle={{ padding: 0, gap: 0 }}>
@@ -590,8 +634,8 @@ export function BulkArchiveModal({
             project={project}
             activeKey={activeKey}
             includeBackground={includeBackground}
-            onClose={onClose}
-            cancelRef={cancelRef}
+            onClose={dismiss}
+            session={session}
             theme={theme}
           />
         ) : null}

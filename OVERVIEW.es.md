@@ -35,12 +35,12 @@ Sidebar+ es una vista de barra lateral en la que creas grupos para tus proyectos
 
 - **Menú del espacio de trabajo:** copiar ruta o rama, renombrar, fijar, etiquetas y archivar con un paso de confirmación.
 - **Menú del proyecto:** nuevo espacio de trabajo, copiar ruta, color e icono, mover a un grupo y archivar espacios de trabajo.
-- **Archivado en bloque:** archiva a la vez muchos espacios de trabajo de un proyecto, con selecciones rápidas para los listos, fusionados e inactivos. Los espacios de trabajo en curso, que requieren entrada, fijados o abiertos en ese momento, y los que tienen un pull request abierto o en borrador, no se seleccionan por defecto.
+- El archivado en lote solo incluye espacios de trabajo visibles que coincidan con la selección. No se pueden seleccionar los que están en ejecución, esperan una respuesta, están fijados o abiertos, tienen una pull request abierta o en borrador, o cuyo estado de protección no se puede comprobar.
 
 ## Acceso a datos
 
 - Lee espacios de trabajo, proyectos y hosts de tus hosts de Paseo conectados, incluidos los detalles de pull requests, comprobaciones y servicios.
 - Solo cambia un espacio de trabajo (renombrar, fijar, etiquetas, archivar) cuando eliges esa acción.
-- Los grupos, el orden de los proyectos, los colores e iconos de los encabezados, las preferencias de vista y el orden manual de los espacios de trabajo y de los fijados se guardan en los ajustes del plugin en el host de Paseo y los comparten sus dispositivos.
-- Los filtros y el estado contraído se guardan en cada dispositivo.
+- El host de Paseo comparte entre sus dispositivos las preferencias de vista, como los campos, la densidad y los modos de agrupación y ordenación.
+- Cada dispositivo guarda sus grupos y los proyectos que contienen, el orden manual de proyectos, espacios de trabajo y fijados, los colores e iconos de los encabezados, los colores de los hosts, los filtros y las secciones contraídas.
 - No contacta con ningún servicio fuera de Paseo. Los enlaces de pull requests se abren en tu navegador.

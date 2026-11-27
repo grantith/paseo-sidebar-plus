@@ -145,8 +145,6 @@ export const displaySettings = defineSettings({
     manualOrder: z.boolean().default(false),
     /** With projects on several hosts: split ungrouped projects by host and tag grouped projects with their host. */
     showHosts: z.boolean().default(true),
-    /** Host tag color per host, keyed by server id; unset hosts use the accent. */
-    hostColors: z.record(z.string(), z.enum(HOST_COLORS)).default({}),
     /** Show workspaces marked as background. */
     showBackground: z.boolean().default(false),
     /** Show the last activity time on the right of line 1. */
@@ -159,8 +157,8 @@ export const displaySettings = defineSettings({
 
 /**
  * Device-scoped document under the same id, where display preferences were stored before they moved to
- * the host. It now holds the host, project, and label filters (empty lists mean "all"); its older display
- * fields are kept (loose object) so they can be copied to the host once (see `useCopyDeviceToHost`).
+ * the host. Host colors and host, project, and label filters remain here. Other legacy display
+ * fields are retained for migration through the host schema, which strips unknown keys.
  */
 export const deviceDisplaySettings = defineSettings({
   id: "display",
@@ -168,6 +166,7 @@ export const deviceDisplaySettings = defineSettings({
   version: 1,
   schema: z.looseObject({
     filters: filtersSchema,
+    hostColors: z.record(z.string(), z.enum(HOST_COLORS)).default({}),
   }),
 });
 

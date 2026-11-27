@@ -262,13 +262,14 @@
     },
     "selectAll": "Выбрать все",
     "selectAllIn": "Выбрать все в {{name}}",
-    "notSelectedByDefault": "Не выбраны по умолчанию",
+    "protected": "Нельзя архивировать",
     "reason": {
       "running": "выполняется",
       "needsInput": "нужен ввод",
       "pinned": "закреплено",
       "open": "открыто сейчас",
-      "openPr": "открытый PR"
+      "openPr": "открытый PR",
+      "unverified": "состояние рабочего пространства или PR недоступно"
     },
     "selectedCount": "Выбрано: {{count}}",
     "archiveCount_one": "Архивировать ({{count}})",

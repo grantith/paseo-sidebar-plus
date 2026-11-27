@@ -8,7 +8,7 @@ import {
   isEmptyAppearance,
 } from "../shared/appearance";
 
-/** Host-scoped project and Pinned heading appearance (shared across devices), with lookups and setters. */
+/** Device-local project and Pinned heading appearance, with lookups and setters. */
 export function useAppearance() {
   const state = useSettings(appearanceSettings);
   const doc = state.status === "ready" ? state.values : EMPTY_APPEARANCE;

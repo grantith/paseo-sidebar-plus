@@ -101,7 +101,7 @@ export function ProjectMenuModal({
 
   return (
     <Modal
-      title={project?.title ?? t("projectMenu.fallbackTitle")}
+      title={project ? `${project.title} (${project.ref?.hostId ?? project.key})` : t("projectMenu.fallbackTitle")}
       open={project !== null}
       onOpenChange={(next) => {
         if (!next) onClose();

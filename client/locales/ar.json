@@ -270,13 +270,14 @@
     },
     "selectAll": "تحديد الكل",
     "selectAllIn": "تحديد الكل في {{name}}",
-    "notSelectedByDefault": "غير محددة افتراضيًا",
+    "protected": "لا يمكن أرشفتها",
     "reason": {
       "running": "قيد التشغيل",
       "needsInput": "تحتاج إدخالًا",
       "pinned": "مثبتة",
       "open": "مفتوحة الآن",
-      "openPr": "PR مفتوح"
+      "openPr": "PR مفتوح",
+      "unverified": "حالة مساحة العمل أو طلب السحب غير متاحة"
     },
     "selectedCount": "المحدد: {{count}}",
     "archiveCount_zero": "أرشفة ({{count}})",

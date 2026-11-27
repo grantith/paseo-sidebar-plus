@@ -35,12 +35,12 @@ O Sidebar+ é uma visualização de barra lateral em que você cria grupos para 
 
 - **Menu do workspace:** copiar caminho ou branch, renomear, fixar, rótulos e arquivar com uma etapa de confirmação.
 - **Menu do projeto:** novo workspace, copiar caminho, cor e ícone, mover para grupo e arquivar workspaces.
-- **Arquivamento em massa:** arquive vários workspaces de um projeto de uma vez, com seleções rápidas para concluídos, mesclados e ociosos. Workspaces em execução, aguardando entrada, fixados e abertos no momento, além dos que têm um pull request aberto ou em rascunho, não são selecionados por padrão.
+- O arquivamento em lote inclui apenas workspaces visíveis que correspondem à seleção. Não é possível selecionar os que estão em execução, aguardam entrada, estão fixados ou abertos, têm uma pull request aberta ou em rascunho ou cuja proteção não pode ser verificada.
 
 ## Acesso a dados
 
 - Lê workspaces, projetos e hosts dos seus hosts Paseo conectados, incluindo detalhes de pull requests, verificações e serviços.
 - Só altera um workspace (renomear, fixar, rótulos, arquivar) quando você escolhe essa ação.
-- Grupos, ordem dos projetos, cores e ícones dos cabeçalhos, preferências de exibição e a ordem manual dos workspaces e dos fixados ficam salvos nas configurações do plugin no host Paseo e são compartilhados pelos dispositivos dele.
-- Filtros e o estado recolhido ficam salvos em cada dispositivo.
+- O host Paseo compartilha entre seus dispositivos as preferências de exibição, como campos das linhas, densidade e modos de agrupamento e classificação.
+- Cada dispositivo guarda seus grupos e os projetos de cada grupo, a ordem manual de projetos, workspaces e fixados, as cores e os ícones dos cabeçalhos, as cores das etiquetas de host, os filtros e as seções recolhidas.
 - Não se comunica com nenhum serviço fora do Paseo. Os links de pull requests abrem no seu navegador.

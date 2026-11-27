@@ -35,12 +35,12 @@ Sidebar+ est une vue de barre latérale où vous créez des groupes pour vos pro
 
 - **Menu de l’espace de travail :** copier le chemin ou la branche, renommer, épingler, libellés, et archiver avec une étape de confirmation.
 - **Menu du projet :** nouvel espace de travail, copier le chemin, couleur et icône, déplacer vers un groupe, et archiver des espaces de travail.
-- **Archivage groupé :** archivez d’un coup plusieurs espaces de travail d’un projet, avec des sélections rapides pour les espaces terminés, fusionnés et inactifs. Les espaces en cours, en attente de saisie, épinglés ou actuellement ouverts, ainsi que ceux qui ont une pull request ouverte ou en brouillon, ne sont pas sélectionnés par défaut.
+- L’archivage groupé ne concerne que les espaces de travail visibles correspondant à la sélection. Ceux qui sont en cours, attendent une réponse, sont épinglés ou ouverts, ont une pull request ouverte ou en brouillon, ou dont la protection ne peut pas être vérifiée sont exclus.
 
 ## Accès aux données
 
 - Lit les espaces de travail, les projets et les hôtes de vos hôtes Paseo connectés, y compris les détails des pull requests, des vérifications et des services.
 - Ne modifie un espace de travail (renommer, épingler, libellés, archiver) que lorsque vous choisissez cette action.
-- Les groupes, l’ordre des projets, les couleurs et icônes des en-têtes, les préférences d’affichage et l’ordre manuel des espaces de travail et des épinglés sont enregistrés dans les paramètres du plugin sur l’hôte Paseo et partagés par ses appareils.
-- Les filtres et l’état replié sont enregistrés sur chaque appareil.
+- L’hôte Paseo partage entre ses appareils les préférences d’affichage : champs, densité, modes de regroupement et de tri.
+- Chaque appareil conserve ses groupes et leurs projets, l’ordre manuel des projets, des espaces de travail et des épinglés, les couleurs et icônes des en-têtes, les couleurs des hôtes, les filtres et les sections repliées.
 - Ne contacte aucun service en dehors de Paseo. Les liens des pull requests s’ouvrent dans votre navigateur.

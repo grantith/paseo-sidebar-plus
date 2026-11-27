@@ -35,12 +35,12 @@ Sidebar+ is a sidebar view where you create groups for your projects, or group w
 
 - **Workspace menu:** copy path or branch, rename, pin, labels, and archive with a confirm step.
 - **Project menu:** new workspace, copy path, color and icon, move to group, and archive workspaces.
-- **Bulk archive:** archive many workspaces from a project at once, with quick picks for done, merged, and idle workspaces. Running, needs input, pinned, and currently open workspaces, and those with an open or draft PR, are unselected by default.
+- Bulk archive only includes matching, visible workspaces. Running workspaces, those needing input, pinned or currently open workspaces, and those with an open or draft PR cannot be selected. Workspaces with unverified protection status are also excluded.
 
 ## Data access
 
 - Reads workspaces, projects, and hosts from your connected Paseo hosts. This includes pull request, checks, and service details.
 - Changes a workspace (rename, pin, labels, archive) only when you choose that action.
-- Groups, project order, heading colors and icons, display preferences, and manual workspace and Pinned order are saved in plugin settings on the Paseo host and shared by its devices.
-- Filters and collapsed state are saved on each device.
+- The Paseo host shares display preferences such as row fields, density, grouping mode, and sort mode across its devices.
+- Groups and project membership, manual project, workspace and Pinned order, heading colors and icons, host tag colors, filters, and collapsed sections stay on each device.
 - Contacts no service outside Paseo. Pull request links open in your browser.

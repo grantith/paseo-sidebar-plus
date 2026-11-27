@@ -254,13 +254,14 @@
     },
     "selectAll": "全选",
     "selectAllIn": "全选 {{name}}",
-    "notSelectedByDefault": "默认不选中",
+    "protected": "无法归档",
     "reason": {
       "running": "运行中",
       "needsInput": "需要输入",
       "pinned": "已置顶",
       "open": "当前打开",
-      "openPr": "PR 未关闭"
+      "openPr": "PR 未关闭",
+      "unverified": "无法确认工作区或 PR 状态"
     },
     "selectedCount": "已选 {{count}} 个",
     "archiveCount_one": "归档 {{count}} 个工作区",

@@ -590,7 +590,7 @@ export function ViewOptionsHeader({
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [newGroupHovered, setNewGroupHovered] = useState(false);
-  const { state, filters: storedFilters, setFieldPlacement, setOption, setHostColor, toggleFilter, clearFilters } = useDisplaySettings();
+  const { state, deviceReady, hostColors, filters: storedFilters, setFieldPlacement, setOption, setHostColor, toggleFilter, clearFilters } = useDisplaySettings();
   const hosts = useHosts();
   const disabled = state.status !== "ready";
   const hostName = (serverId: string) => hosts.find((host) => host.serverId === serverId)?.label?.trim() || serverId;
@@ -697,7 +697,7 @@ export function ViewOptionsHeader({
                       active={filters.hosts.length > 0}
                       expanded={expandedFilter === "hosts"}
                       onToggle={() => toggleExpanded("hosts")}
-                      disabled={disabled}
+                      disabled={!deviceReady}
                       theme={theme}
                     />
                     {expandedFilter === "hosts" ? (
@@ -706,7 +706,7 @@ export function ViewOptionsHeader({
                           label={t("filter.allHosts")}
                           selected={filters.hosts.length === 0}
                           onPress={() => void clearFilters("hosts")}
-                          disabled={disabled}
+                          disabled={!deviceReady}
                           theme={theme}
                         />
                         {hosts.map((host) => (
@@ -716,7 +716,7 @@ export function ViewOptionsHeader({
                             icon="Server"
                             selected={filters.hosts.includes(host.serverId)}
                             onPress={() => void toggleFilter("hosts", host.serverId)}
-                            disabled={disabled}
+                            disabled={!deviceReady}
                             theme={theme}
                           />
                         ))}
@@ -734,7 +734,7 @@ export function ViewOptionsHeader({
                       active={filters.projects.length > 0}
                       expanded={expandedFilter === "projects"}
                       onToggle={() => toggleExpanded("projects")}
-                      disabled={disabled}
+                      disabled={!deviceReady}
                       theme={theme}
                     />
                     {expandedFilter === "projects" ? (
@@ -743,7 +743,7 @@ export function ViewOptionsHeader({
                           label={t("filter.allProjects")}
                           selected={filters.projects.length === 0}
                           onPress={() => void clearFilters("projects")}
-                          disabled={disabled}
+                          disabled={!deviceReady}
                           theme={theme}
                         />
                         {filterOptions.projects.map((project) => (
@@ -754,7 +754,7 @@ export function ViewOptionsHeader({
                             detail={showHostFilter ? hostName(project.hostId) : undefined}
                             selected={filters.projects.includes(project.key)}
                             onPress={() => void toggleFilter("projects", project.key)}
-                            disabled={disabled}
+                            disabled={!deviceReady}
                             theme={theme}
                           />
                         ))}
@@ -772,7 +772,7 @@ export function ViewOptionsHeader({
                       active={filters.labels.length > 0}
                       expanded={expandedFilter === "labels"}
                       onToggle={() => toggleExpanded("labels")}
-                      disabled={disabled}
+                      disabled={!deviceReady}
                       theme={theme}
                     />
                     {expandedFilter === "labels" ? (
@@ -784,7 +784,7 @@ export function ViewOptionsHeader({
                             icon="Tag"
                             selected={filters.labels.includes(label.key)}
                             onPress={() => void toggleFilter("labels", label.key)}
-                            disabled={disabled}
+                            disabled={!deviceReady}
                             theme={theme}
                           />
                         ))}
@@ -793,7 +793,7 @@ export function ViewOptionsHeader({
                           icon="CircleDashed"
                           selected={filters.labels.includes(UNLABELLED_KEY)}
                           onPress={() => void toggleFilter("labels", UNLABELLED_KEY)}
-                          disabled={disabled}
+                          disabled={!deviceReady}
                           theme={theme}
                         />
                         {storedFilters.labels.length > 0 ? (
@@ -802,7 +802,7 @@ export function ViewOptionsHeader({
                             icon="X"
                             selected={false}
                             onPress={() => void clearFilters("labels")}
-                            disabled={disabled}
+                            disabled={!deviceReady}
                             theme={theme}
                           />
                         ) : null}
@@ -831,7 +831,7 @@ export function ViewOptionsHeader({
                     active={false}
                     expanded={hostColorsExpanded}
                     onToggle={() => setHostColorsExpanded((current) => !current)}
-                    disabled={disabled}
+                    disabled={!deviceReady}
                     theme={theme}
                     accessibilityLabel={t("options.hostColors")}
                   />
@@ -840,9 +840,9 @@ export function ViewOptionsHeader({
                       {hosts.map((host) => (
                         <OptionRow key={host.serverId} label={host.label} theme={theme}>
                           <HostColorPicker
-                            value={settings.hostColors[host.serverId] ?? "accent"}
+                            value={hostColors[host.serverId] ?? "accent"}
                             onChange={(value) => void setHostColor(host.serverId, value)}
-                            disabled={disabled || !settings.showHosts}
+                            disabled={!deviceReady || !settings.showHosts}
                             theme={theme}
                           />
                         </OptionRow>

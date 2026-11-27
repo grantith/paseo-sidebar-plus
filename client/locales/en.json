@@ -254,13 +254,14 @@
     },
     "selectAll": "Select all",
     "selectAllIn": "Select all in {{name}}",
-    "notSelectedByDefault": "Not selected by default",
+    "protected": "Cannot archive",
     "reason": {
       "running": "running",
       "needsInput": "needs input",
       "pinned": "pinned",
       "open": "open now",
-      "openPr": "open PR"
+      "openPr": "open PR",
+      "unverified": "workspace or PR state unavailable"
     },
     "selectedCount": "{{count}} selected",
     "archiveCount_one": "Archive {{count}} workspace",

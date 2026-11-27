@@ -389,7 +389,7 @@ export function WorkspaceActionsModal({
         {target && page === "archive" ? (
           <View style={{ gap: 12, paddingHorizontal: 8, paddingVertical: 4 }}>
             <Text style={{ color: theme.colors.foreground, fontSize: 13, lineHeight: 18 }}>
-              {t("workspaceMenu.archiveConfirm", { name: target.title })}
+              {t("workspaceMenu.archiveConfirm", { name: `${target.title} (${target.hostId})` })}
             </Text>
             <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 8 }}>
               <Button label={t("common.cancel")} onPress={() => goTo("menu")} theme={theme} />
@@ -397,7 +397,10 @@ export function WorkspaceActionsModal({
                 label={t("workspaceMenu.archive")}
                 tone="danger"
                 disabled={busy}
-                onPress={() => void run(() => handle().archive(), true)}
+                onPress={() => void run(async () => {
+                  const result = await handle().archive();
+                  if (result.error) throw new Error(result.error);
+                }, true)}
                 theme={theme}
               />
             </View>

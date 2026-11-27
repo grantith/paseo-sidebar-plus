@@ -20,13 +20,11 @@ https://github.com/user-attachments/assets/a758b9a0-15e9-418c-b2fd-41fc52a142db
 Requires Paseo 0.16.0 or later on the daemon and the app.
 
 1. Turn on **Enable plugins** in **Settings > Plugins**.
-2. Install Sidebar+:
+2. From the fork checkout, review the commit you intend to install, then install that exact revision:
 
    ```bash
-   paseo plugin add finly/paseo-sidebar-plus
+   paseo plugin add git:grantith/paseo-sidebar-plus --ref "$(git rev-parse HEAD)"
    ```
-
-   Or paste `finly/paseo-sidebar-plus` into **Settings > Plugins > Plugin source** and select **Install plugin**.
 
 3. Choose **Sidebar+** in **Settings > Sidebar**.
 
@@ -36,7 +34,7 @@ You can switch back to the default sidebar in that same setting.
 
 - **Stop clicking into workspaces.** PR state and checks sit right in the row.
 - **Know what's running.** Services and ports, at a glance.
-- **Set it up once.** Your layout follows you to every device.
+- **Keep each device organized its own way.** Groups and manual order stay on that device.
 - **Make it fit.** Move fields, shrink rows, or go roomy.
 
 ## Organize
@@ -85,7 +83,7 @@ You can switch back to the default sidebar in that same setting.
 ## Bulk archive
 
 - **Quick picks:** Done, PR merged, Idle > 7 days, All, None.
-- **Unselected by default:** running, needs input, pinned, and currently open workspaces, and those with an open or draft PR. You can still pick them.
+- **Not selectable:** running, needs input, pinned, or currently open workspaces, workspaces with an open or draft PR, and workspaces whose protection status cannot be verified. Only visible workspaces matching the selection can be archived.
 - **Live progress** with cancel and a failure summary.
 
 ![Bulk archive sheet](assets/09-bulk-archive.png)
@@ -104,8 +102,8 @@ With projects on several hosts:
 
 ## What syncs
 
-- **Shared across devices:** groups and subgroups, project, workspace, and Pinned order, project and Pinned colors and icons, and display preferences.
-- **Only on this device:** filters, and collapsed groups and projects.
+- **Shared through the Paseo host:** display preferences such as row fields, density, grouping mode, and sort mode.
+- **Only on this device:** groups and project membership, manual project, workspace, and Pinned order, heading colors and icons, host tag colors, filters, and collapsed sections. Layouts stored only on the host by an older version are not imported.
 
 ## Settings
 
@@ -116,7 +114,7 @@ Open **Display preferences** with the sliders button to choose row fields, adjus
 ## Development
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm run typecheck
 paseo plugin install "$PWD" --id sidebar-plus
 paseo plugin reload sidebar-plus

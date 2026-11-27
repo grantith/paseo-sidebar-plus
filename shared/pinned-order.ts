@@ -5,16 +5,8 @@ const pinnedOrderSchema = z.object({
   order: z.array(z.string()).default([]),
 });
 
-/** Host-scoped (shared across devices) manual order of the Pinned section, as workspace ref keys. Unlisted pins keep pinned-at order. */
+/** Device-local manual order of the Pinned section, as workspace ref keys. Unlisted pins keep pinned-at order. */
 export const pinnedOrderSettings = defineSettings({
-  id: "pinned-order",
-  scope: "host",
-  version: 1,
-  schema: pinnedOrderSchema,
-});
-
-/** The device-scoped document this order was stored in before it moved to the host; read only to copy it there once. */
-export const devicePinnedOrderSettings = defineSettings({
   id: "pinned-order",
   scope: "device",
   version: 1,

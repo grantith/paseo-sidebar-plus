@@ -12,13 +12,13 @@ export type Appearance = z.output<typeof appearance>;
 export const NO_APPEARANCE: Appearance = { color: null, icon: null };
 
 /**
- * Host-scoped (shared across devices) Sidebar+ heading appearance for projects and the Pinned section.
+ * Device-local Sidebar+ heading appearance for projects and the Pinned section.
  * `projects` maps a project key (`ProjectRef.key`, host-qualified) to its appearance; unmapped projects have none.
  * Paseo's own project icon is not readable or settable from plugins (SDK 0.17.3).
  */
 export const appearanceSettings = defineSettings({
   id: "appearance",
-  scope: "host",
+  scope: "device",
   version: 1,
   schema: z.object({
     projects: z.record(z.string(), appearance).default({}),

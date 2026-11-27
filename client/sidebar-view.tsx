@@ -556,7 +556,7 @@ function FilterEmptyState({ onClear, theme }: { onClear(): void; theme: PluginSi
 
 export function SidebarPlusView({ active, navigation, theme }: PluginSidebarViewProps) {
   const t = useT();
-  const { state, filters: storedFilters, clearFilters } = useDisplaySettings();
+  const { state, hostColors, filters: storedFilters, clearFilters } = useDisplaySettings();
   const settings = state.status === "ready" ? state.values : DEFAULT_SETTINGS;
   const { groups: groupsDoc, moveProject, reorderGroup, setProjectOrder: setProjectsOrder } = useGroups();
   const collapse = useCollapse();
@@ -664,7 +664,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
    * As in Paseo's sidebar, pinned workspaces move to the Pinned section and leave their project.
    * The project stays even when all its workspaces are pinned. With "Manual order", each project's
    * stored drag order applies first. While searching, projects whose matches are all pinned hide.
-   * Projects follow the stored project order (shared across devices); unlisted ones go last.
+   * Projects follow the stored project order on this device; unlisted ones go last.
    */
   const projects = useMemo(() => {
     const pinnedKeys = new Set(pinned.map((reference) => reference.key));
@@ -899,8 +899,8 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
         title={title}
         appearance={projectAppearance(key)}
         hostTag={showHost ? hostLabel(projectHost(project)) : null}
-        hostColor={hostColorValue(settings.hostColors[projectHost(project)] ?? "accent", theme)}
-        hostFill={(settings.hostColors[projectHost(project)] ?? "accent") !== "none"}
+        hostColor={hostColorValue(hostColors[projectHost(project)] ?? "accent", theme)}
+        hostFill={(hostColors[projectHost(project)] ?? "accent") !== "none"}
         collapsed={collapsed}
         count={project.items.length}
         status={collapsed ? mostUrgent(project.items, indicators) : null}

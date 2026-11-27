@@ -9,7 +9,7 @@ function newGroupId(): string {
   return `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** Host-scoped groups document (shared across devices) plus an atomic updater and group actions. */
+/** Device-local groups document plus an atomic updater and group actions. */
 export function useGroups() {
   const state = useSettings(groupsSettings);
   const groups = state.status === "ready" ? state.values : EMPTY_GROUPS;

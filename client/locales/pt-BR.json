@@ -254,13 +254,14 @@
     },
     "selectAll": "Selecionar tudo",
     "selectAllIn": "Selecionar tudo em {{name}}",
-    "notSelectedByDefault": "Não selecionados por padrão",
+    "protected": "Não podem ser arquivados",
     "reason": {
       "running": "em execução",
       "needsInput": "precisa de entrada",
       "pinned": "fixado",
       "open": "aberto agora",
-      "openPr": "PR aberto"
+      "openPr": "PR aberto",
+      "unverified": "estado do espaço de trabalho ou do PR indisponível"
     },
     "selectedCount": "{{count}} selecionado(s)",
     "archiveCount_one": "Arquivar {{count}} workspace",
