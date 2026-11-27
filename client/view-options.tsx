@@ -18,6 +18,7 @@ import {
   HOST_COLORS,
   RECENT_HOURS,
   OLDER_DAYS,
+  PARKED_DAYS,
   ROW_FIELDS,
 } from "../shared/display-settings";
 import { useHosts } from "@getpaseo/plugin/client";
@@ -43,6 +44,8 @@ interface Option<Value extends string> {
 
 const RECENT_OPTIONS = RECENT_HOURS.map((value) => ({ value }));
 const OLDER_OPTIONS = OLDER_DAYS.map((value) => ({ value }));
+const PARKED_OPTIONS = PARKED_DAYS.map((value) => ({ value }));
+const PARKED_AFTER_30_OPTIONS = PARKED_OPTIONS.slice(1);
 const FOCUS_OPTIONS = FOCUS_DAYS.map((value) => ({ value }));
 
 const PLACEMENT_OPTIONS: readonly Option<FieldPlacement>[] = [
@@ -917,6 +920,10 @@ export function ViewOptionsHeader({
               <OptionRow label={t("options.olderDays")} theme={theme}>
                 <Segmented label={t("options.olderDays")} options={OLDER_OPTIONS} value={settings.olderDays}
                   onChange={(value) => void setOption("olderDays", value)} disabled={disabled} theme={theme} />
+              </OptionRow>
+              <OptionRow label={t("options.parkedDays")} theme={theme}>
+                <Segmented label={t("options.parkedDays")} options={settings.olderDays === "30" ? PARKED_AFTER_30_OPTIONS : PARKED_OPTIONS}
+                  value={settings.parkedDays} onChange={(value) => void setOption("parkedDays", value)} disabled={disabled} theme={theme} />
               </OptionRow>
               <SwitchRow
                 label={t("options.manualOrder")}

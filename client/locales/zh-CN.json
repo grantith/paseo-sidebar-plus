@@ -214,6 +214,7 @@
     "showLastActivity": "显示最近活动",
     "recentHours": "高亮时长（小时）",
     "olderDays": "淡化阈值（天）",
+    "parkedDays": "进一步淡化阈值（天）",
     "focus": "专注",
     "enableFocus": "开启专注模式",
     "disableFocus": "关闭专注模式",

@@ -214,6 +214,7 @@
     "showLastActivity": "최근 활동 표시",
     "recentHours": "강조할 기간(시간)",
     "olderDays": "흐리게 표시할 기준(일)",
+    "parkedDays": "더 흐리게 표시할 기준(일)",
     "focus": "집중",
     "enableFocus": "집중 모드 켜기",
     "disableFocus": "집중 모드 끄기",

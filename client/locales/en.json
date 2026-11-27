@@ -214,6 +214,7 @@
     "showLastActivity": "Show last activity",
     "recentHours": "Highlight within (hours)",
     "olderDays": "Soften after (days)",
+    "parkedDays": "Soften further after (days)",
     "focus": "Focus",
     "enableFocus": "Turn on focus mode",
     "disableFocus": "Turn off focus mode",

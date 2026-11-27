@@ -182,6 +182,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   const age = snapshot?.lastPromptAt ? now - Date.parse(snapshot.lastPromptAt) : NaN;
   const recent = age < Number(settings.recentHours) * 3_600_000;
   const faded = !active && workspace.indicator === "done" && age > Number(settings.olderDays) * 86_400_000;
+  const parked = faded && age > Number(settings.parkedDays) * 86_400_000;
   // While the host archives the workspace: spinner for the dot, "Archiving…" for the last activity, dimmed and inert.
   const archiving = workspace.archiving;
   return (
@@ -228,7 +229,8 @@ export const WorkspaceRow = memo(function WorkspaceRow({
           style={{
             flex: 1,
             minWidth: 0,
-            color: faded ? theme.colors.foregroundMuted : theme.colors.foreground,
+            color: parked ? theme.colors.foregroundMuted : theme.colors.foreground,
+            opacity: faded && !parked ? 0.82 : 1,
             fontWeight: active ? "600" : recent ? "500" : "normal",
             fontSize: metrics.primaryFontSize,
             lineHeight: metrics.primaryLineHeight,
@@ -252,6 +254,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
             style={{
               flexShrink: 0,
               color: active || recent ? theme.colors.foreground : theme.colors.foregroundMuted,
+              opacity: parked ? 0.88 : faded ? 0.96 : 1,
               fontSize: metrics.secondaryFontSize,
               lineHeight: metrics.primaryLineHeight,
             }}

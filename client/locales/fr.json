@@ -214,6 +214,7 @@
     "showLastActivity": "Afficher la dernière activité",
     "recentHours": "Mettre en valeur pendant (heures)",
     "olderDays": "Atténuer après (jours)",
+    "parkedDays": "Atténuer davantage après (jours)",
     "focus": "Focus",
     "enableFocus": "Activer le mode focus",
     "disableFocus": "Désactiver le mode focus",

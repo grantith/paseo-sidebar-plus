@@ -214,6 +214,7 @@
     "showLastActivity": "最終アクティビティを表示",
     "recentHours": "強調する期間（時間）",
     "olderDays": "薄く表示するまで（日）",
+    "parkedDays": "さらに薄く表示するまで（日）",
     "focus": "集中",
     "enableFocus": "集中モードをオンにする",
     "disableFocus": "集中モードをオフにする",

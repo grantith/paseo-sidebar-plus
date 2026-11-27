@@ -214,6 +214,7 @@
     "showLastActivity": "Mostrar última atividade",
     "recentHours": "Destacar por (horas)",
     "olderDays": "Suavizar após (dias)",
+    "parkedDays": "Suavizar ainda mais após (dias)",
     "focus": "Foco",
     "enableFocus": "Ativar modo de foco",
     "disableFocus": "Desativar modo de foco",

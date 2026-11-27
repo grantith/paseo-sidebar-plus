@@ -56,7 +56,7 @@ You can switch back to the default sidebar in that same setting.
 - **Pull request** number and state: open, draft, merged, or closed. Press it to open the PR.
 - **Checks** as passed, pending, or failed count.
 - **Diff stats**, **running services** (with ports when available), and **labels**.
-- **Last prompt:** recent titles and timestamps get a little emphasis; older, completed workspace titles soften. Under **Display preferences**, choose the recent window (1, 2, 6, or 12 hours) and older cutoff (3, 7, 14, or 30 days). Defaults: 2 hours and 7 days. Hiding timestamps does not turn off the title treatment.
+- **Last prompt:** by default, titles and timestamps get a little emphasis for 2 hours. On unselected, completed workspaces they soften after 7 days and soften further after 30 days. Adjust all three cutoffs in **Display preferences**. The second softening cutoff can be 30, 45, 60, or 90 days and must be later than the first. Hiding timestamps does not change the title; neither cutoff affects Focus mode.
 - **Compact rows** that shrink to one line when there is nothing more to show.
 
 ![Grouped by status, with pull requests, checks, diff stats, and services on each row](assets/05-group-by-status.png)
