@@ -51,6 +51,7 @@ You can switch back to the default sidebar in that same setting.
 
 ## See at a glance
 
+- A slim accent bar marks the open workspace. Faint inset dividers separate rows without adding height.
 - **Status** for running, needs input, attention, done, and failed.
 - **Pull request** number and state: open, draft, merged, or closed. Press it to open the PR.
 - **Checks** as passed, pending, or failed count.

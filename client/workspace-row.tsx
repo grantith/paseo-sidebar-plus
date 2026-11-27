@@ -3,7 +3,7 @@ import type { PluginSidebarViewProps, WorkspaceRef } from "@getpaseo/plugin/clie
 import { useWorkspace } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { Fragment, memo, type ReactNode, useMemo, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { type DensityMetrics, type DisplaySettings, LIST_INSET, ROW_FIELDS, type RowField, densityMetrics, fieldsOnLine } from "../shared/display-settings";
 import { useT } from "./i18n";
 import { useLabelFieldValues } from "./label-fields";
@@ -185,7 +185,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(archiving ? "a11y.archivingWorkspace" : "a11y.openWorkspace", { name: workspace.label })}
-      accessibilityState={{ disabled: archiving, busy: archiving }}
+      accessibilityState={{ selected: active, disabled: archiving, busy: archiving }}
       disabled={archiving}
       onPress={() => navigation.openWorkspace(reference)}
       onHoverIn={() => setHovered(true)}
@@ -202,6 +202,15 @@ export const WorkspaceRow = memo(function WorkspaceRow({
         opacity: archiving ? 0.6 : 1,
       }}
     >
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", start: indent ?? (pinned ? LIST_INSET + 4 : metrics.rowIndent), end: PADDING,
+          bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.border, opacity: 0.5 }}
+      />
+      {active && (
+        <View pointerEvents="none" style={{ position: "absolute", start: 2, top: 3, bottom: 3,
+          width: 3, borderRadius: 2, backgroundColor: theme.colors.accent }} />
+      )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: DOT_GAP }}>
         {archiving ? (
           <View style={{ width: STATUS_SLOT_SIZE, height: metrics.primaryLineHeight, alignItems: "center", justifyContent: "center" }}>
@@ -217,6 +226,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
             flex: 1,
             minWidth: 0,
             color: theme.colors.foreground,
+            fontWeight: active ? "600" : "normal",
             fontSize: metrics.primaryFontSize,
             lineHeight: metrics.primaryLineHeight,
           }}
