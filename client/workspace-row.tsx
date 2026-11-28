@@ -205,10 +205,15 @@ export const WorkspaceRow = memo(function WorkspaceRow({
         paddingLeft: indent ?? (pinned ? LIST_INSET + 4 : metrics.rowIndent),
         justifyContent: "center",
         gap: metrics.lineGap,
-        backgroundColor: active ? theme.colors.surface2 : "transparent",
         opacity: archiving ? 0.6 : 1,
       }}
     >
+      {active && (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", start: 3, end: 3, top: 3, bottom: 3, borderRadius: 4, backgroundColor: theme.colors.surface2 }}
+        />
+      )}
       <View
         pointerEvents="none"
         style={{ position: "absolute", start: indent ?? (pinned ? LIST_INSET + 4 : metrics.rowIndent), end: PADDING,

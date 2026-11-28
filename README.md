@@ -51,7 +51,7 @@ You can switch back to the default sidebar in that same setting.
 
 ## See at a glance
 
-- A slim accent bar marks the open workspace. Faint inset dividers separate rows without adding height.
+- A slim accent bar and an inset, rounded background mark the open workspace. Faint dividers separate rows without adding height.
 - An unread mark beside the title means there is new activity to see. Opening the workspace clears the mark, not an outstanding request for input.
 - **Status** for running, needs input, attention, done, and failed.
 - **Pull request** number and state: open, draft, merged, or closed. Press it to open the PR.
