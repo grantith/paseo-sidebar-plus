@@ -1,4 +1,5 @@
 {
+  "activity": { "title": "动态", "unread": "{{count}} 个未读", "running": "{{count}} 个运行中" },
   "view": {
     "title": "Sidebar+",
     "description": "按你的方式整理项目和工作区"

@@ -1,4 +1,5 @@
 {
+  "activity": { "title": "활동", "unread": "읽지 않음 {{count}}개", "running": "실행 중 {{count}}개" },
   "view": {
     "title": "Sidebar+",
     "description": "프로젝트와 워크스페이스를 원하는 대로 정리"

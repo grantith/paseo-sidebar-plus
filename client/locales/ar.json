@@ -1,4 +1,5 @@
 {
+  "activity": { "title": "النشاط", "unread": "{{count}} غير مقروء", "running": "{{count}} قيد العمل" },
   "view": {
     "title": "Sidebar+",
     "description": "المشاريع ومساحات العمل، منظّمة على طريقتك"

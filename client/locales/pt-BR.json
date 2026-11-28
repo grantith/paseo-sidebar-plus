@@ -1,4 +1,5 @@
 {
+  "activity": { "title": "Atividade", "unread": "{{count}} não lidos", "running": "{{count}} em andamento" },
   "view": {
     "title": "Sidebar+",
     "description": "Projetos e espaços de trabalho, organizados do seu jeito"

@@ -179,3 +179,7 @@ export function WorkspaceUnreadFeed({ hosts, activeWorkspace, children }: {
 export function useWorkspaceUnread(reference: WorkspaceRef): boolean {
   return useContext(UnreadContext).get(reference.hostId)?.has(reference.id) ?? false;
 }
+
+export function useUnreadWorkspaces(): ReadonlyMap<string, ReadonlySet<string>> {
+  return useContext(UnreadContext);
+}

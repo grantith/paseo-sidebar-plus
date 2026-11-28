@@ -1,4 +1,5 @@
 {
+  "activity": { "title": "Активность", "unread": "Непрочитано: {{count}}", "running": "В работе: {{count}}" },
   "view": {
     "title": "Sidebar+",
     "description": "Проекты и рабочие области, упорядоченные по-вашему"

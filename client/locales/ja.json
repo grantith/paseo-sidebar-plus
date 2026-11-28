@@ -1,4 +1,5 @@
 {
+  "activity": { "title": "アクティビティ", "unread": "未読 {{count}} 件", "running": "実行中 {{count}} 件" },
   "view": {
     "title": "Sidebar+",
     "description": "プロジェクトとワークスペースを自分好みに整理"

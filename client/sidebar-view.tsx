@@ -57,6 +57,7 @@ import { SearchBox } from "./search-box";
 import { JumpToActiveButton, useJumpToActive } from "./jump-to-active";
 import { stickyStyle, useFocusShortcut, useSurfaceBehind } from "./web";
 import { useMinuteNow } from "./snapshot-fields";
+import { ActivityPeek } from "./activity-peek";
 
 const DEFAULT_SETTINGS: DisplaySettings = displaySettings.schema.parse({});
 
@@ -1169,6 +1170,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
                 setListWidths((current) => (current.content === content ? current : { ...current, content }));
               }}
             />
+            <ActivityPeek activeKey={activeKey} where={where} navigation={navigation} theme={theme} metrics={metrics} />
             {filtered && unfiltered.length > 0 && grouped.length === 0 ? (
               <FilterEmptyState
                 onClear={() => {
