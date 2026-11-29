@@ -647,7 +647,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
   );
   const where = useMemo(
     () => focusSince === null ? beforeFocus : (workspace: Snapshot) =>
-      promptedSince(workspace, focusSince) && (!beforeFocus || beforeFocus(workspace)),
+      (isPinned(workspace) || promptedSince(workspace, focusSince)) && (!beforeFocus || beforeFocus(workspace)),
     [beforeFocus, focusSince],
   );
   const pinnedWhere = useMemo(
@@ -655,10 +655,10 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     [where],
   );
   const waitingWhere = useMemo(
-    () => focusSince === null ? matchNone : (workspace: Snapshot) =>
+    () => !focusMode || !where ? matchNone : (workspace: Snapshot) =>
       workspace.indicator === "needs_input" && workspace.archivingAt === null &&
-      !promptedSince(workspace, focusSince) && (!beforeFocus || beforeFocus(workspace)),
-    [beforeFocus, focusSince],
+      (!beforeFocus || beforeFocus(workspace)) && !where(workspace),
+    [beforeFocus, focusMode, where],
   );
   const waiting = useWorkspaces({ where: waitingWhere, orderBy: byStatusTime });
   const grouped = useWorkspaces({ where, orderBy: SORTERS[settings.sort], groupBy: groupByProject });
