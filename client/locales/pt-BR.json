@@ -244,6 +244,7 @@
     "status": "Status",
     "labels": "Rótulos",
     "activity": "Atividade",
+    "prompt": "Prompt",
     "created": "Criação",
     "small": "Pequeno",
     "medium": "Médio",

@@ -244,6 +244,7 @@
     "status": "Statut",
     "labels": "Libellés",
     "activity": "Activité",
+    "prompt": "Message",
     "created": "Création",
     "small": "Petit",
     "medium": "Moyen",

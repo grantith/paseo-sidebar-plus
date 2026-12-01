@@ -70,7 +70,8 @@ const GROUPING_OPTIONS: readonly Option<Grouping>[] = [
 
 const SORT_OPTIONS: readonly Option<SortOrder>[] = [
   { label: "options.name", value: "name" },
-  { label: "options.activity", value: "lastActivity" },
+  { label: "options.prompt", value: "lastActivity" },
+  { label: "options.activity", value: "agentActivity" },
   { label: "options.created", value: "created" },
 ];
 

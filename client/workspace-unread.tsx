@@ -3,6 +3,71 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useL
 
 type Agent = Exclude<Parameters<PluginPaseoApi["agents"]["ref"]>[0], string | AgentRef>;
 
+type WorkspaceActivity = ReadonlyMap<string, ReadonlyMap<string, number>>;
+
+type AgentActivity = {
+  workspaceId: string | undefined;
+  parentId: string | null;
+  timestamp: number | null;
+};
+
+class HostActivity {
+  private readonly agents = new Map<string, AgentActivity>();
+
+  constructor(private readonly hostId: string) {}
+
+  observe(agent: Agent): boolean {
+    if (agent.internal || agent.background || agent.archivedAt) return this.remove(agent.id);
+    // The directory carries labels and updatedAt. Paseo 0.17.3 derives its plugin snapshot's
+    // parentAgentId and lastActivityAt from these same fields.
+    const parentHost = agent.labels["paseo.parent-server-id"]?.trim();
+    const parentId = !parentHost || parentHost === this.hostId
+      ? agent.labels["paseo.parent-agent-id"]?.trim() || null : null;
+    const parsed = Date.parse(agent.updatedAt);
+    const timestamp = Number.isFinite(parsed) ? parsed : null;
+    const workspaceId = agent.workspaceId;
+    if (!workspaceId && !parentId) return this.remove(agent.id);
+    const previous = this.agents.get(agent.id);
+    if (previous?.workspaceId === workspaceId && previous?.parentId === parentId && previous?.timestamp === timestamp) return false;
+    this.agents.set(agent.id, { workspaceId, parentId, timestamp });
+    return true;
+  }
+
+  remove(id: string): boolean {
+    return this.agents.delete(id);
+  }
+
+  prune(present: ReadonlySet<string>): boolean {
+    let changed = false;
+    for (const id of this.agents.keys()) if (!present.has(id)) changed = this.remove(id) || changed;
+    return changed;
+  }
+
+  clear() {
+    this.agents.clear();
+  }
+
+  rollup(): ReadonlyMap<string, number> {
+    const byWorkspace = new Map<string, number>();
+    const propagated = new Map<string, number>();
+    for (const [id, { timestamp }] of this.agents) {
+      if (timestamp === null) continue;
+      let nextId: string | null = id;
+      while (nextId) {
+        const agent = this.agents.get(nextId);
+        // An equal or newer timestamp already followed this path. This also stops cycles.
+        if (!agent || (propagated.get(nextId) ?? -Infinity) >= timestamp) break;
+        propagated.set(nextId, timestamp);
+        if (agent.workspaceId && (byWorkspace.get(agent.workspaceId) ?? -Infinity) < timestamp) {
+          byWorkspace.set(agent.workspaceId, timestamp);
+        }
+        nextId = agent.parentId;
+      }
+    }
+    return byWorkspace;
+  }
+}
+
 type Attention = {
   workspaceId: string;
   notice: string | null;
@@ -78,15 +143,21 @@ class HostAttention {
   }
 }
 
-function HostObserver({ hostId, activeId, online, publish }: {
+function HostObserver({ hostId, activeId, online, publish, publishActivity }: {
   hostId: string;
   activeId: string | null;
   online: boolean;
   publish(hostId: string, unread: ReadonlySet<string> | null): void;
+  publishActivity(hostId: string, activity: ReadonlyMap<string, number> | null): void;
 }) {
   const [attention] = useState(() => new HostAttention((unread) => publish(hostId, unread)));
+  const [activity] = useState(() => new HostActivity(hostId));
   useLayoutEffect(() => attention.visit(activeId), [attention, activeId]);
   useEffect(() => () => publish(hostId, null), [hostId, publish]);
+  useEffect(() => () => {
+    activity.clear();
+    publishActivity(hostId, null);
+  }, [activity, hostId, publishActivity]);
   useEffect(() => {
     if (!online) return;
     let disposed = false;
@@ -112,16 +183,21 @@ function HostObserver({ hostId, activeId, online, publish }: {
           try {
             while (!disposed && snapshotRevision === revision) {
               let changed = false;
+              let activityChanged = false;
               for (const { agent } of page.entries) {
                 present.add(agent.id);
-                if (!live.has(agent.id)) changed = attention.observe(agent, true) || changed;
+                if (live.has(agent.id)) continue;
+                changed = attention.observe(agent, true) || changed;
+                activityChanged = activity.observe(agent) || activityChanged;
               }
               const cursor = page.pageInfo.nextCursor;
               if (!cursor) {
                 for (const id of live) present.add(id);
                 changed = attention.prune(present) || changed;
+                activityChanged = activity.prune(present) || activityChanged;
               }
               if (changed) attention.emit();
+              if (activityChanged) publishActivity(hostId, activity.rollup());
               if (!cursor) break;
               page = await agents.list({ ...options, page: { limit: 200, cursor } });
             }
@@ -139,16 +215,20 @@ function HostObserver({ hostId, activeId, online, publish }: {
           const baseline = !!hydratedDuringPaging && !hydratedDuringPaging.has(id) && !liveDuringPaging?.has(id);
           liveDuringPaging?.add(id);
           if (update.kind === "upsert" ? attention.observe(update.agent, baseline) : attention.remove(id)) attention.emit();
+          if (update.kind === "upsert" ? activity.observe(update.agent) : activity.remove(id)) {
+            publishActivity(hostId, activity.rollup());
+          }
         },
       });
       release = () => { unsubscribe(); close(); };
     }).catch(report);
     return () => { disposed = true; release?.(); };
-  }, [hostId, online, attention]);
+  }, [hostId, online, attention, activity, publishActivity]);
   return null;
 }
 
 const UnreadContext = createContext<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
+const ActivityContext = createContext<WorkspaceActivity>(new Map());
 
 export function WorkspaceUnreadFeed({ hosts, activeWorkspace, children }: {
   hosts: readonly PluginHostSummary[];
@@ -156,6 +236,7 @@ export function WorkspaceUnreadFeed({ hosts, activeWorkspace, children }: {
   children: ReactNode;
 }) {
   const [byHost, setByHost] = useState<ReadonlyMap<string, ReadonlySet<string>>>(() => new Map());
+  const [activityByHost, setActivityByHost] = useState<WorkspaceActivity>(() => new Map());
   const publish = useCallback((hostId: string, unread: ReadonlySet<string> | null) => {
     setByHost((current) => {
       if (!unread?.size && !current.has(hostId)) return current;
@@ -165,13 +246,35 @@ export function WorkspaceUnreadFeed({ hosts, activeWorkspace, children }: {
       return next;
     });
   }, []);
+  const publishActivity = useCallback((hostId: string, activity: ReadonlyMap<string, number> | null) => {
+    setActivityByHost((current) => {
+      const previous = current.get(hostId);
+      if (!activity?.size) {
+        if (!previous) return current;
+        const next = new Map(current);
+        next.delete(hostId);
+        return next;
+      }
+      if (previous?.size === activity.size) {
+        let same = true;
+        for (const [id, timestamp] of activity) {
+          if (previous.get(id) === timestamp) continue;
+          same = false;
+          break;
+        }
+        if (same) return current;
+      }
+      return new Map(current).set(hostId, activity);
+    });
+  }, []);
   return (
     <UnreadContext.Provider value={byHost}>
       {hosts.map(({ serverId, status }) => (
         <HostObserver key={serverId} hostId={serverId} online={status === "online"}
-          activeId={activeWorkspace?.hostId === serverId ? activeWorkspace.id : null} publish={publish} />
+          activeId={activeWorkspace?.hostId === serverId ? activeWorkspace.id : null}
+          publish={publish} publishActivity={publishActivity} />
       ))}
-      {children}
+      <ActivityContext.Provider value={activityByHost}>{children}</ActivityContext.Provider>
     </UnreadContext.Provider>
   );
 }
@@ -182,4 +285,8 @@ export function useWorkspaceUnread(reference: WorkspaceRef): boolean {
 
 export function useUnreadWorkspaces(): ReadonlyMap<string, ReadonlySet<string>> {
   return useContext(UnreadContext);
+}
+
+export function useWorkspaceActivity(): WorkspaceActivity {
+  return useContext(ActivityContext);
 }

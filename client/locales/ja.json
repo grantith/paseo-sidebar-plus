@@ -244,6 +244,7 @@
     "status": "ステータス",
     "labels": "ラベル",
     "activity": "アクティビティ",
+    "prompt": "指示",
     "created": "作成日",
     "small": "小",
     "medium": "中",

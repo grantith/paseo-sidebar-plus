@@ -1,5 +1,5 @@
 import type { PluginWorkspaceSnapshot, WorkspaceIndicator } from "@getpaseo/plugin";
-import type { PluginSidebarViewProps } from "@getpaseo/plugin/client";
+import type { PluginHostSummary, PluginSidebarViewProps } from "@getpaseo/plugin/client";
 import { type WorkspaceRef, useHosts, useProjects, useWorkspaces } from "@getpaseo/plugin/client";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { Icon } from "@getpaseo/plugin/client/ui";
@@ -58,6 +58,7 @@ import { JumpToActiveButton, useJumpToActive } from "./jump-to-active";
 import { stickyStyle, useFocusShortcut, useSurfaceBehind } from "./web";
 import { useMinuteNow } from "./snapshot-fields";
 import { ActivityPeek } from "./activity-peek";
+import { WorkspaceUnreadFeed, useWorkspaceActivity } from "./workspace-unread";
 
 const DEFAULT_SETTINGS: DisplaySettings = displaySettings.schema.parse({});
 
@@ -76,7 +77,7 @@ function byTimeDesc(a: string | null, b: string | null): number {
   return right - left;
 }
 
-const SORTERS: Record<SortOrder, (a: Snapshot, b: Snapshot) => number> = {
+const SORTERS: Record<Exclude<SortOrder, "agentActivity">, (a: Snapshot, b: Snapshot) => number> = {
   name: (a, b) => workspaceLabel(a).localeCompare(workspaceLabel(b)),
   lastActivity: (a, b) => byTimeDesc(a.lastPromptAt, b.lastPromptAt) || SORTERS.name(a, b),
   created: (a, b) => byTimeDesc(a.createdAt, b.createdAt) || SORTERS.name(a, b),
@@ -558,10 +559,29 @@ function FilterEmptyState({ onClear, theme }: { onClear(): void; theme: PluginSi
   );
 }
 
-export function SidebarPlusView({ active, navigation, theme }: PluginSidebarViewProps) {
+export function SidebarPlusView(props: PluginSidebarViewProps) {
+  const hosts = useHosts();
+  return (
+    <WorkspaceUnreadFeed hosts={hosts} activeWorkspace={props.active.workspace}>
+      <SidebarContent {...props} hosts={hosts} />
+    </WorkspaceUnreadFeed>
+  );
+}
+
+function SidebarContent({ active, navigation, theme, hosts }: PluginSidebarViewProps & { hosts: readonly PluginHostSummary[] }) {
   const t = useT();
   const { state, hostColors, filters: storedFilters, clearFilters } = useDisplaySettings();
   const settings = state.status === "ready" ? state.values : DEFAULT_SETTINGS;
+  const activity = useWorkspaceActivity();
+  const sort = useMemo(() => {
+    if (settings.sort !== "agentActivity") return SORTERS[settings.sort];
+    if (settings.grouping === "project" && settings.manualOrder) return SORTERS.lastActivity;
+    const timestamp = (workspace: Snapshot) => {
+      const prompt = Date.parse(workspace.lastPromptAt ?? "");
+      return Math.max(activity.get(workspace.hostId)?.get(workspace.id) ?? -Infinity, Number.isNaN(prompt) ? -Infinity : prompt);
+    };
+    return (a: Snapshot, b: Snapshot) => timestamp(b) - timestamp(a) || SORTERS.name(a, b);
+  }, [activity, settings.sort, settings.grouping, settings.manualOrder]);
   const { groups: groupsDoc, moveProject, reorderGroup, setProjectOrder: setProjectsOrder } = useGroups();
   const collapse = useCollapse();
   /** Search query, kept in memory only (not saved). */
@@ -596,11 +616,10 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     setProjectAppearance,
     setPinnedAppearance,
   } = useAppearance();
-  const hosts = useHosts();
   const backgroundWhere = settings.showBackground ? undefined : hideBackground;
   const pinnedBackgroundWhere = settings.showBackground ? isPinned : isPinnedForeground;
   /** Before filters: the filter options, "were there workspaces at all", and full orders for drags made while filtered. */
-  const unfiltered = useWorkspaces({ where: backgroundWhere, orderBy: SORTERS[settings.sort], groupBy: groupByProject });
+  const unfiltered = useWorkspaces({ where: backgroundWhere, orderBy: sort, groupBy: groupByProject });
   const unfilteredPinned = useWorkspaces({ where: pinnedBackgroundWhere, orderBy: byPinnedAt });
   const labelGroups = useWorkspaces({ where: backgroundWhere, groupBy: byLabel });
   /** Labels in use, deduplicated across hosts by label key. */
@@ -661,13 +680,13 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     [beforeFocus, focusMode, where],
   );
   const waiting = useWorkspaces({ where: waitingWhere, orderBy: byStatusTime });
-  const grouped = useWorkspaces({ where, orderBy: SORTERS[settings.sort], groupBy: groupByProject });
+  const grouped = useWorkspaces({ where, orderBy: sort, groupBy: groupByProject });
   const pinnedByTime = useWorkspaces({ where: pinnedWhere, orderBy: byPinnedAt });
   const grouping = settings.grouping;
   /** Status or label sections; matches nothing in project grouping. */
   const sectionGroups = useWorkspaces({
     where: grouping === "project" ? matchNone : where,
-    orderBy: grouping === "status" ? byStatusTime : SORTERS[settings.sort],
+    orderBy: grouping === "status" ? byStatusTime : sort,
     groupBy: grouping === "status" ? byStatusSection : byLabelSection,
   });
   const indicators = useWorkspaceIndicators(settings.showBackground ? undefined : hideBackground);
@@ -1111,7 +1130,7 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
     ? (menuGroupParent ? membersOf(menuGroup.id) : allMembersOf(menuGroup.id)).map((project) => String(project.key))
     : [];
   return (
-    <WorkspaceDescriptorFeed hosts={hosts} activeWorkspace={active.workspace}>
+    <WorkspaceDescriptorFeed hosts={hosts}>
       <View style={{ flex: 1 }}>
         <ViewOptionsHeader
           theme={theme}
@@ -1170,7 +1189,8 @@ export function SidebarPlusView({ active, navigation, theme }: PluginSidebarView
                 setListWidths((current) => (current.content === content ? current : { ...current, content }));
               }}
             />
-            <ActivityPeek activeKey={activeKey} where={where} navigation={navigation} theme={theme} metrics={metrics} />
+            <ActivityPeek activeKey={activeKey} where={beforeFocus} focusSince={focusSince}
+              navigation={navigation} theme={theme} metrics={metrics} />
             {filtered && unfiltered.length > 0 && grouped.length === 0 ? (
               <FilterEmptyState
                 onClear={() => {

@@ -49,7 +49,8 @@ export const GROUPINGS = ["project", "status", "label"] as const;
 export type Grouping = (typeof GROUPINGS)[number];
 
 /** Workspace order within a project. */
-export const SORT_ORDERS = ["name", "lastActivity", "created"] as const;
+// Keep the saved lastActivity key for the legacy prompt-based sort.
+export const SORT_ORDERS = ["name", "lastActivity", "agentActivity", "created"] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
 
 /** Density: text size, row height, and workspace indentation. "default" matches the dense layout. */

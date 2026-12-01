@@ -244,6 +244,7 @@
     "status": "Estado",
     "labels": "Etiquetas",
     "activity": "Actividad",
+    "prompt": "Mensaje",
     "created": "Creación",
     "small": "Pequeño",
     "medium": "Mediano",

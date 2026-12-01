@@ -6,15 +6,33 @@ import { Pressable, Text, View } from "react-native";
 import { type DensityMetrics, LIST_INSET } from "../shared/display-settings";
 import { useT } from "./i18n";
 import { StatusIndicator } from "./status-indicator";
-import { useUnreadWorkspaces } from "./workspace-unread";
+import { useUnreadWorkspaces, useWorkspaceActivity } from "./workspace-unread";
 
 type Props = Pick<PluginSidebarViewProps, "theme" | "navigation"> & {
   activeKey: string | null;
   where?: (workspace: PluginWorkspaceSnapshot) => boolean;
+  focusSince: number | null;
   metrics: DensityMetrics;
 };
 
-const byIndicator = (workspace: PluginWorkspaceSnapshot) => workspace.indicator;
+const groupActivity = (workspace: PluginWorkspaceSnapshot) =>
+  workspace.indicator === "running" ? ["all", "running"] : "all";
+const NO_WORKSPACES: readonly WorkspaceRef[] = [];
+
+function reconcileQueue(previous: readonly WorkspaceRef[], eligible: readonly WorkspaceRef[]) {
+  const remaining = new Map(eligible.map((reference) => [reference.key, reference]));
+  const queue: WorkspaceRef[] = [];
+  for (const reference of previous) {
+    const current = remaining.get(reference.key);
+    if (current) {
+      queue.push(current);
+      remaining.delete(reference.key);
+    }
+  }
+  // The query sorts arrivals by activity, but never moves members already in the queue.
+  for (const reference of remaining.values()) queue.push(reference);
+  return queue;
+}
 
 function ActivityShortcut({ reference, active, unread, navigation, theme, metrics }:
   Pick<Props, "navigation" | "theme" | "metrics"> & { reference: WorkspaceRef; active: boolean; unread: boolean }) {
@@ -42,32 +60,53 @@ function ActivityShortcut({ reference, active, unread, navigation, theme, metric
   );
 }
 
-export function ActivityPeek({ activeKey, where, navigation, theme, metrics }: Props) {
+export function ActivityPeek({ activeKey, where, focusSince, navigation, theme, metrics }: Props) {
   const t = useT();
   const unreadByHost = useUnreadWorkspaces();
+  const activityByHost = useWorkspaceActivity();
+  const activityTime = useCallback((workspace: PluginWorkspaceSnapshot) => {
+    const agent = activityByHost.get(workspace.hostId)?.get(workspace.id) ?? -Infinity;
+    const prompt = workspace.lastPromptAt == null ? NaN : Date.parse(workspace.lastPromptAt);
+    return Math.max(agent, Number.isFinite(prompt) ? prompt : -Infinity);
+  }, [activityByHost]);
+  const oldestFirst = useCallback((a: PluginWorkspaceSnapshot, b: PluginWorkspaceSnapshot) => {
+    const left = activityTime(a);
+    const right = activityTime(b);
+    if (left === right) return a.ref.key.localeCompare(b.ref.key);
+    if (left === -Infinity) return 1;
+    if (right === -Infinity) return -1;
+    return left - right;
+  }, [activityTime]);
   const [expanded, setExpanded] = useState(false);
   const eligible = useCallback((workspace: PluginWorkspaceSnapshot) =>
     workspace.archivingAt === null && (workspace.indicator === "running" ||
       (workspace.ref.key !== activeKey && unreadByHost.get(workspace.hostId)?.has(workspace.id) === true)) &&
-    (!where || where(workspace)), [activeKey, unreadByHost, where]);
-  const groups = useWorkspaces({ where: eligible, groupBy: byIndicator });
-  const activity = useMemo(() => {
-    const unread: WorkspaceRef[] = [];
-    const running: WorkspaceRef[] = [];
-    let runningCount = 0;
-    for (const group of groups) {
-      const isRunning = group.key === "running";
-      if (isRunning) runningCount += group.items.length;
-      for (const ref of group.items) {
-        if (ref.key !== activeKey && unreadByHost.get(ref.hostId)?.has(ref.id)) unread.push(ref);
-        else if (isRunning) running.push(ref);
+    (!where || where(workspace)) &&
+    (focusSince === null || workspace.pinnedAt != null || activityTime(workspace) >= focusSince),
+  [activeKey, unreadByHost, where, focusSince, activityTime]);
+  const groups = useWorkspaces({ where: eligible, orderBy: oldestFirst, groupBy: groupActivity });
+  const candidates = groups.find(({ key }) => key === "all")?.items ?? NO_WORKSPACES;
+  const [queueState, setQueueState] = useState(() => ({
+    candidates, queue: reconcileQueue(NO_WORKSPACES, candidates),
+  }));
+  let queue = queueState.queue;
+  if (queueState.candidates !== candidates) {
+    queue = reconcileQueue(queue, candidates);
+    setQueueState({ candidates, queue });
+  }
+  const unread = useMemo(() => {
+    const keys = new Set<string>();
+    for (const reference of queue) {
+      if (reference.key !== activeKey && unreadByHost.get(reference.hostId)?.has(reference.id)) {
+        keys.add(reference.key);
       }
     }
-    return { unread, running, runningCount };
-  }, [groups, unreadByHost, activeKey]);
-  if (!activity.unread.length && !activity.runningCount) return null;
+    return keys;
+  }, [queue, unreadByHost, activeKey]);
+  if (!queue.length) return null;
+  const runningCount = groups.find(({ key }) => key === "running")?.items.length ?? 0;
   const font = { fontSize: metrics.secondaryFontSize, lineHeight: metrics.secondaryLineHeight };
-  const counts = `${t("activity.unread", { count: activity.unread.length })} · ${t("activity.running", { count: activity.runningCount })}`;
+  const counts = `${t("activity.unread", { count: unread.size })} · ${t("activity.running", { count: runningCount })}`;
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
@@ -79,10 +118,10 @@ export function ActivityPeek({ activeKey, where, navigation, theme, metrics }: P
         <Text style={{ ...font, color: theme.colors.foreground, fontWeight: "600" }}>{t("activity.title")}</Text>
         <Text style={{ ...font, color: theme.colors.foregroundMuted }}>{counts}</Text>
       </Pressable>
-      {expanded ? [activity.unread, activity.running].flatMap((refs, group) => refs.map((reference) => (
+      {expanded ? queue.map((reference) => (
         <ActivityShortcut key={reference.key} reference={reference} active={reference.key === activeKey}
-          unread={group === 0} navigation={navigation} theme={theme} metrics={metrics} />
-      ))) : null}
+          unread={unread.has(reference.key)} navigation={navigation} theme={theme} metrics={metrics} />
+      )) : null}
     </View>
   );
 }

@@ -1,7 +1,6 @@
 import type { PluginHostSummary, WorkspaceRef } from "@getpaseo/plugin/client";
 import { getPaseoClient } from "@getpaseo/plugin/client";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
-import { WorkspaceUnreadFeed } from "./workspace-unread";
 
 // Derived from the SDK so the plugin builds without @getpaseo/client installed.
 type PaseoApi = ReturnType<typeof getPaseoClient>;
@@ -111,11 +110,9 @@ const DescriptorContext = createContext<DescriptorStore | null>(null);
 /** Keeps one live descriptor subscription per online host while mounted. */
 export function WorkspaceDescriptorFeed({
   hosts,
-  activeWorkspace,
   children,
 }: {
   hosts: readonly PluginHostSummary[];
-  activeWorkspace: WorkspaceRef | null;
   children: ReactNode;
 }) {
   const store = useMemo(() => new DescriptorStore(), []);
@@ -131,11 +128,7 @@ export function WorkspaceDescriptorFeed({
       for (const cleanup of cleanups) cleanup();
     };
   }, [store, onlineIds]);
-  return (
-    <DescriptorContext.Provider value={store}>
-      <WorkspaceUnreadFeed hosts={hosts} activeWorkspace={activeWorkspace}>{children}</WorkspaceUnreadFeed>
-    </DescriptorContext.Provider>
-  );
+  return <DescriptorContext.Provider value={store}>{children}</DescriptorContext.Provider>;
 }
 
 const NO_STORE_SUBSCRIBE = () => () => {};

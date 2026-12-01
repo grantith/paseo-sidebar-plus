@@ -248,6 +248,7 @@
     "status": "Status",
     "labels": "Labels",
     "activity": "Activity",
+    "prompt": "Prompt",
     "created": "Created",
     "small": "Small",
     "medium": "Medium",

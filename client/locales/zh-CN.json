@@ -244,6 +244,7 @@
     "status": "状态",
     "labels": "标签",
     "activity": "活动",
+    "prompt": "提示",
     "created": "创建时间",
     "small": "小",
     "medium": "中",
