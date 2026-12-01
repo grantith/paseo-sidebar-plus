@@ -1190,7 +1190,7 @@ function SidebarContent({ active, navigation, theme, hosts }: PluginSidebarViewP
               }}
             />
             <ActivityPeek activeKey={activeKey} where={beforeFocus} focusSince={focusSince}
-              navigation={navigation} theme={theme} metrics={metrics} />
+              navigation={navigation} theme={theme} metrics={metrics} showLastActivity={settings.showLastActivity} />
             {filtered && unfiltered.length > 0 && grouped.length === 0 ? (
               <FilterEmptyState
                 onClear={() => {

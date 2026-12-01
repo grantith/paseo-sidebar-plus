@@ -26,9 +26,9 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** Compact relative time: "now", "5m ago", "2h ago", "3d ago", "4w ago", or a date. */
-export function formatRelativeTime(iso: string, now: number, t: Translate): string | null {
-  const time = Date.parse(iso);
-  if (Number.isNaN(time)) return null;
+export function formatRelativeTime(timestamp: string | number, now: number, t: Translate): string | null {
+  const time = typeof timestamp === "number" ? timestamp : Date.parse(timestamp);
+  if (!Number.isFinite(time)) return null;
   const elapsed = Math.max(0, now - time);
   if (elapsed < MINUTE) return t("time.now");
   if (elapsed < HOUR) return t("time.minutesAgo", { count: Math.floor(elapsed / MINUTE) });

@@ -67,6 +67,7 @@ You can switch back to the default sidebar in that same setting.
 - **Search** by title, branch, project, label, or host.
 - **Filters** by host, project, or label.
 - **Activity:** expand the line below search to peek at unread and running workspaces without rearranging the project tree. New entries join at the bottom, and existing entries stay put while they qualify. Search and other filters apply. In Focus, recent agent activity can qualify an entry even when its last prompt is older. A workspace that is both unread and running counts toward both totals but appears once.
+- Activity shortcuts show the age of their latest activity when **Show last activity** is enabled.
 - **Focus mode:** press **Alt+Shift+J** (**Option+Shift+J** on Mac) or use the focus button to hide unpinned workspaces without a prompt in the last **2 days**. Pinned workspaces bypass the time cutoff but still respect search and other filters. Press again to restore the list. Set the cutoff in **Display preferences**. Nothing is archived.
 - **Waiting outside Focus:** when only the time cutoff hides a workspace that needs input, a link below the search box opens it without disabling Focus. Press again to visit another waiting workspace. Your search and other filters still apply.
 - **Jump to current** brings the open workspace back into view.

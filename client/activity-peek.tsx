@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { type DensityMetrics, LIST_INSET } from "../shared/display-settings";
 import { useT } from "./i18n";
+import { formatRelativeTime, useMinuteNow } from "./snapshot-fields";
 import { StatusIndicator } from "./status-indicator";
 import { useUnreadWorkspaces, useWorkspaceActivity } from "./workspace-unread";
 
@@ -12,6 +13,7 @@ type Props = Pick<PluginSidebarViewProps, "theme" | "navigation"> & {
   activeKey: string | null;
   where?: (workspace: PluginWorkspaceSnapshot) => boolean;
   focusSince: number | null;
+  showLastActivity: boolean;
   metrics: DensityMetrics;
 };
 
@@ -34,17 +36,29 @@ function reconcileQueue(previous: readonly WorkspaceRef[], eligible: readonly Wo
   return queue;
 }
 
-function ActivityShortcut({ reference, active, unread, navigation, theme, metrics }:
-  Pick<Props, "navigation" | "theme" | "metrics"> & { reference: WorkspaceRef; active: boolean; unread: boolean }) {
+function ActivityShortcut({ reference, active, unread, navigation, theme, metrics, activityTime, now }:
+  Pick<Props, "navigation" | "theme" | "metrics"> & {
+    reference: WorkspaceRef;
+    active: boolean;
+    unread: boolean;
+    activityTime(workspace: PluginWorkspaceSnapshot): number;
+    now: number | null;
+  }) {
   const t = useT();
-  const row = useWorkspace(reference, ({ title, name, projectDisplayName, kind, indicator }) => ({
-    title: title ?? name, projectDisplayName, kind, indicator,
+  const row = useWorkspace(reference, (workspace) => ({
+    title: workspace.title ?? workspace.name,
+    projectDisplayName: workspace.projectDisplayName,
+    kind: workspace.kind,
+    indicator: workspace.indicator,
+    timestamp: now === null ? null : activityTime(workspace),
   }));
   if (!row) return null;
   const name = row.projectDisplayName ? `${row.title} · ${row.projectDisplayName}` : row.title;
+  const age = now !== null && row.timestamp !== null ? formatRelativeTime(row.timestamp, now, t) : null;
+  const label = t(unread ? "a11y.unreadWorkspace" : "a11y.openWorkspace", { name });
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
-      accessibilityLabel={t(unread ? "a11y.unreadWorkspace" : "a11y.openWorkspace", { name })}
+      accessibilityLabel={age ? `${label}, ${age}` : label}
       onPress={() => navigation.openWorkspace(reference)}
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6,
         paddingStart: LIST_INSET + 14, paddingEnd: 12, minHeight: metrics.rowMinHeight,
@@ -56,11 +70,15 @@ function ActivityShortcut({ reference, active, unread, navigation, theme, metric
         {row.projectDisplayName ? <Text style={{ color: theme.colors.foregroundMuted }}> · {row.projectDisplayName}</Text> : null}
       </Text>
       {unread ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.accent }} /> : null}
+      {age ? (
+        <Text numberOfLines={1} style={{ flexShrink: 0, color: theme.colors.foregroundMuted,
+          fontSize: metrics.secondaryFontSize, lineHeight: metrics.primaryLineHeight }}>{age}</Text>
+      ) : null}
     </Pressable>
   );
 }
 
-export function ActivityPeek({ activeKey, where, focusSince, navigation, theme, metrics }: Props) {
+export function ActivityPeek({ activeKey, where, focusSince, showLastActivity, navigation, theme, metrics }: Props) {
   const t = useT();
   const unreadByHost = useUnreadWorkspaces();
   const activityByHost = useWorkspaceActivity();
@@ -78,6 +96,7 @@ export function ActivityPeek({ activeKey, where, focusSince, navigation, theme, 
     return left - right;
   }, [activityTime]);
   const [expanded, setExpanded] = useState(false);
+  const now = useMinuteNow(expanded && showLastActivity);
   const eligible = useCallback((workspace: PluginWorkspaceSnapshot) =>
     workspace.archivingAt === null && (workspace.indicator === "running" ||
       (workspace.ref.key !== activeKey && unreadByHost.get(workspace.hostId)?.has(workspace.id) === true)) &&
@@ -120,7 +139,8 @@ export function ActivityPeek({ activeKey, where, focusSince, navigation, theme, 
       </Pressable>
       {expanded ? queue.map((reference) => (
         <ActivityShortcut key={reference.key} reference={reference} active={reference.key === activeKey}
-          unread={unread.has(reference.key)} navigation={navigation} theme={theme} metrics={metrics} />
+          unread={unread.has(reference.key)} navigation={navigation} theme={theme} metrics={metrics}
+          activityTime={activityTime} now={showLastActivity ? now : null} />
       )) : null}
     </View>
   );
