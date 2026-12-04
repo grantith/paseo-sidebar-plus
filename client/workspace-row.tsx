@@ -185,6 +185,7 @@ export const WorkspaceRow = memo(function WorkspaceRow({
   const recent = age < Number(settings.recentHours) * 3_600_000;
   const faded = !active && workspace.indicator === "done" && age > Number(settings.olderDays) * 86_400_000;
   const parked = faded && age > Number(settings.parkedDays) * 86_400_000;
+  const recentPill = recent && !active;
   // While the host archives the workspace: spinner for the dot, "Archiving…" for the last activity, dimmed and inert.
   const archiving = workspace.archiving;
   const unread = hasUnread && !active && !archiving;
@@ -238,9 +239,9 @@ export const WorkspaceRow = memo(function WorkspaceRow({
             style={{
               flexShrink: 1,
               minWidth: 0,
-              color: parked ? theme.colors.foregroundMuted : theme.colors.foreground,
-              opacity: faded && !parked ? 0.82 : 1,
-              fontWeight: active ? "600" : recent ? "500" : "normal",
+              color: faded ? theme.colors.foregroundMuted : theme.colors.foreground,
+              opacity: parked ? 0.83 : 1,
+              fontWeight: active || recent ? "600" : "normal",
               fontSize: metrics.primaryFontSize,
               lineHeight: metrics.primaryLineHeight,
             }}
@@ -267,7 +268,11 @@ export const WorkspaceRow = memo(function WorkspaceRow({
             style={{
               flexShrink: 0,
               color: active || recent ? theme.colors.foreground : theme.colors.foregroundMuted,
-              opacity: parked ? 0.88 : faded ? 0.96 : 1,
+              opacity: parked ? 0.82 : faded ? 0.92 : 1,
+              fontWeight: recentPill ? "600" : "normal",
+              backgroundColor: recentPill ? theme.colors.surface2 : undefined,
+              borderRadius: recentPill ? 4 : undefined,
+              paddingHorizontal: recentPill ? 4 : undefined,
               fontSize: metrics.secondaryFontSize,
               lineHeight: metrics.primaryLineHeight,
             }}
