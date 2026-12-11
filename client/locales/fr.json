@@ -1,5 +1,8 @@
 {
-  "activity": { "title": "Activité", "unread": "{{count}} non lus", "running": "{{count}} en cours" },
+  "activity": { "title": "Activité", "unread": "{{count}} non lus", "running": "{{count}} en cours",
+    "inbox": "Boîte de réception", "needsCount": "{{count}} en attente", "input": "Réponse attendue",
+    "question": "Question en attente", "approval": "Approbation demandée", "finished": "Tour terminé",
+    "failed": "Échec du tour", "questionUpdate": "Question mise à jour" },
   "view": {
     "title": "Sidebar+",
     "description": "Projets et espaces de travail, organisés à votre façon"
@@ -220,7 +223,6 @@
     "invalidCutoffs": "Saisissez des entiers de 1 à 9999. La mise en valeur doit se terminer avant la première atténuation, et la seconde doit venir après.",
     "focus": "Focus",
     "enableFocus": "Activer le mode focus",
-    "waitingOutsideFocus": "En attente hors du mode focus : {{count}} →",
     "disableFocus": "Désactiver le mode focus",
     "focusDays": "Activité récente en mode focus (jours)",
     "manualOrder": "Ordre manuel",

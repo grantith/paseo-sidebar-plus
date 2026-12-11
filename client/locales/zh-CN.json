@@ -1,5 +1,8 @@
 {
-  "activity": { "title": "动态", "unread": "{{count}} 个未读", "running": "{{count}} 个运行中" },
+  "activity": { "title": "动态", "unread": "{{count}} 个未读", "running": "{{count}} 个运行中",
+    "inbox": "收件箱", "needsCount": "{{count}} 个待处理", "input": "需要输入",
+    "question": "等待回答", "approval": "等待批准", "finished": "回合已完成",
+    "failed": "回合失败", "questionUpdate": "问题有更新" },
   "view": {
     "title": "Sidebar+",
     "description": "按你的方式整理项目和工作区"
@@ -220,7 +223,6 @@
     "invalidCutoffs": "请输入 1 到 9999 的整数。首次淡化应晚于高亮结束时间，进一步淡化应晚于首次淡化。",
     "focus": "专注",
     "enableFocus": "开启专注模式",
-    "waitingOutsideFocus": "专注模式外有 {{count}} 个工作区等待输入 →",
     "disableFocus": "关闭专注模式",
     "focusDays": "专注模式下的近期活动范围（天）",
     "manualOrder": "手动排序",

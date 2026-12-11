@@ -1,5 +1,8 @@
 {
-  "activity": { "title": "활동", "unread": "읽지 않음 {{count}}개", "running": "실행 중 {{count}}개" },
+  "activity": { "title": "활동", "unread": "읽지 않음 {{count}}개", "running": "실행 중 {{count}}개",
+    "inbox": "받은 편지함", "needsCount": "조치 필요 {{count}}개", "input": "입력 필요",
+    "question": "답변 대기 중", "approval": "승인 요청됨", "finished": "턴 완료",
+    "failed": "턴 실패", "questionUpdate": "질문 업데이트" },
   "view": {
     "title": "Sidebar+",
     "description": "프로젝트와 워크스페이스를 원하는 대로 정리"
@@ -220,7 +223,6 @@
     "invalidCutoffs": "1~9999 사이의 정수를 입력하세요. 강조가 끝난 뒤에 흐리게 표시하고, 그보다 나중에 더 흐리게 표시해야 합니다.",
     "focus": "집중",
     "enableFocus": "집중 모드 켜기",
-    "waitingOutsideFocus": "집중 모드 밖에서 입력 대기 중: {{count}}개 →",
     "disableFocus": "집중 모드 끄기",
     "focusDays": "집중 모드에 표시할 최근 활동 기간(일)",
     "manualOrder": "수동 정렬",

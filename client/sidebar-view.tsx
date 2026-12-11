@@ -673,13 +673,6 @@ function SidebarContent({ active, navigation, theme, hosts }: PluginSidebarViewP
     () => (where ? (workspace: Snapshot) => isPinned(workspace) && where(workspace) : isPinned),
     [where],
   );
-  const waitingWhere = useMemo(
-    () => !focusMode || !where ? matchNone : (workspace: Snapshot) =>
-      workspace.indicator === "needs_input" && workspace.archivingAt === null &&
-      (!beforeFocus || beforeFocus(workspace)) && !where(workspace),
-    [beforeFocus, focusMode, where],
-  );
-  const waiting = useWorkspaces({ where: waitingWhere, orderBy: byStatusTime });
   const grouped = useWorkspaces({ where, orderBy: sort, groupBy: groupByProject });
   const pinnedByTime = useWorkspaces({ where: pinnedWhere, orderBy: byPinnedAt });
   const grouping = settings.grouping;
@@ -1143,24 +1136,6 @@ function SidebarContent({ active, navigation, theme, hosts }: PluginSidebarViewP
           search={<SearchBox value={query} onChange={setQuery} theme={theme} />}
           rightInset={scrollbarGutter}
         />
-        {waiting.length > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              const current = waiting.findIndex((reference) => reference.key === activeKey);
-              navigation.openWorkspace(waiting[(current + 1) % waiting.length]);
-            }}
-            style={({ pressed }) => ({
-              paddingHorizontal: HEADING_INSET,
-              paddingVertical: 2,
-              backgroundColor: pressed ? theme.colors.surface2 : undefined,
-            })}
-          >
-            <Text style={{ color: theme.colors.foregroundMuted, fontSize: metrics.secondaryFontSize, lineHeight: metrics.secondaryLineHeight }}>
-              {t("options.waitingOutsideFocus", { count: waiting.length })}
-            </Text>
-          </Pressable>
-        ) : null}
         <View ref={jump.viewportRef} collapsable={false} style={{ flex: 1 }}>
           <ScrollView
             ref={drag.scrollRef}
@@ -1189,7 +1164,7 @@ function SidebarContent({ active, navigation, theme, hosts }: PluginSidebarViewP
                 setListWidths((current) => (current.content === content ? current : { ...current, content }));
               }}
             />
-            <ActivityPeek activeKey={activeKey} where={beforeFocus} focusSince={focusSince}
+            <ActivityPeek activeKey={activeKey} where={beforeFocus} focusSince={focusSince} showBackground={settings.showBackground}
               navigation={navigation} theme={theme} metrics={metrics} showLastActivity={settings.showLastActivity} />
             {filtered && unfiltered.length > 0 && grouped.length === 0 ? (
               <FilterEmptyState

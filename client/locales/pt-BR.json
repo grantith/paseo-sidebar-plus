@@ -1,5 +1,8 @@
 {
-  "activity": { "title": "Atividade", "unread": "{{count}} não lidos", "running": "{{count}} em andamento" },
+  "activity": { "title": "Atividade", "unread": "{{count}} não lidos", "running": "{{count}} em andamento",
+    "inbox": "Caixa de entrada", "needsCount": "{{count}} precisam de atenção", "input": "Precisa de resposta",
+    "question": "Pergunta pendente", "approval": "Aprovação solicitada", "finished": "Turno concluído",
+    "failed": "Falha no turno", "questionUpdate": "Atualização de pergunta" },
   "view": {
     "title": "Sidebar+",
     "description": "Projetos e espaços de trabalho, organizados do seu jeito"
@@ -220,7 +223,6 @@
     "invalidCutoffs": "Insira números inteiros de 1 a 9999. O destaque deve terminar antes da primeira suavização, e a segunda deve ocorrer depois.",
     "focus": "Foco",
     "enableFocus": "Ativar modo de foco",
-    "waitingOutsideFocus": "Aguardando fora do foco: {{count}} →",
     "disableFocus": "Desativar modo de foco",
     "focusDays": "Atividade recente no modo de foco (dias)",
     "manualOrder": "Ordem manual",

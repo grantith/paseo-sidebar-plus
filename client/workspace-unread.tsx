@@ -68,27 +68,35 @@ class HostActivity {
   }
 }
 
+type InboxEvent = { reason: "question" | "approval" | "finished" | "failed" | "questionUpdate"; at: number };
+export type InboxEntry = { pending: InboxEvent | null; unread: InboxEvent | null };
+type HostInbox = ReadonlyMap<string, InboxEntry>;
 type Attention = {
   workspaceId: string;
   notice: string | null;
   questions: Set<string>;
-  unreadNotice: boolean;
-  unreadQuestion: boolean;
+  pending: InboxEvent | null;
+  unreadNotice: InboxEvent | null;
+  unreadQuestion: InboxEvent | null;
 };
+
+function sameEvent(previous: InboxEvent | null | undefined, next: InboxEvent | null): boolean {
+  return next === null ? !previous : previous?.reason === next.reason && previous.at === next.at;
+}
 
 /** One host's salient events only. Never retain prompts, permission payloads, or metadata. */
 class HostAttention {
   private readonly agents = new Map<string, Attention>();
   private active: string | null = null;
 
-  constructor(private readonly publish: (unread: ReadonlySet<string>) => void) {}
+  constructor(private readonly publish: (inbox: HostInbox) => void) {}
 
   visit(workspaceId: string | null) {
     this.active = workspaceId;
     let changed = false;
     for (const entry of this.agents.values()) {
       if (entry.workspaceId !== workspaceId || !(entry.unreadNotice || entry.unreadQuestion)) continue;
-      entry.unreadNotice = entry.unreadQuestion = false;
+      entry.unreadNotice = entry.unreadQuestion = null;
       changed = true;
     }
     if (changed) this.emit();
@@ -97,35 +105,41 @@ class HostAttention {
   remove(id: string) {
     const previous = this.agents.get(id);
     this.agents.delete(id);
-    return !!previous && (previous.unreadNotice || previous.unreadQuestion);
+    return !!(previous?.pending || previous?.unreadNotice || previous?.unreadQuestion);
   }
 
   observe(agent: Agent, baseline: boolean): boolean {
     if (!agent.workspaceId || agent.internal || agent.background || agent.archivedAt) return this.remove(agent.id);
     const previous = this.agents.get(agent.id);
-    const wasUnread = !!previous && (previous.unreadNotice || previous.unreadQuestion);
     // Finished and failed already have native read state. Remember that we visited this particular
     // notice even if another agent/tab in the workspace still has native attention outstanding.
-    const notice = agent.requiresAttention && (agent.attentionReason === "finished" || agent.attentionReason === "error")
-      ? `${agent.attentionReason}:${agent.attentionTimestamp ?? ""}` : null;
+    const reason = agent.requiresAttention ? agent.attentionReason : null;
+    const result = reason === "finished" || reason === "error" ? reason : null;
+    const notice = result === null ? null : `${result}:${agent.attentionTimestamp ?? ""}`;
+    const timestamp = Date.parse(agent.attentionTimestamp ?? agent.updatedAt);
+    const at = Number.isFinite(timestamp) ? timestamp : -Infinity;
     const away = this.active !== agent.workspaceId;
-    const unreadNotice = away && notice !== null && (notice !== previous?.notice || previous.unreadNotice);
-    let unreadQuestion = away && !!previous?.unreadQuestion;
-    if (!notice && !agent.pendingPermissions.length && !unreadQuestion) return this.remove(agent.id);
+    const unreadNotice: InboxEvent | null = away && result !== null && (notice !== previous?.notice || previous?.unreadNotice)
+      ? { reason: result === "finished" ? "finished" : "failed", at } : null;
+    let unreadQuestion = away ? previous?.unreadQuestion ?? null : null;
     const questions = new Set<string>();
     for (const request of agent.pendingPermissions) {
       if (request.kind !== "question") continue;
       questions.add(request.id);
       // Native pending permissions are waiting state, not a receipt. Seed existing requests on
       // hydrate; only a newly observed question while away should light the mark.
-      if (away && !baseline && !previous?.questions.has(request.id)) unreadQuestion = true;
+      if (away && !baseline && !previous?.questions.has(request.id)) unreadQuestion = { reason: "questionUpdate", at };
     }
-    if (notice || questions.size || unreadQuestion) {
-      this.agents.set(agent.id, { workspaceId: agent.workspaceId, notice, questions, unreadNotice, unreadQuestion });
+    const pending: InboxEvent | null = agent.pendingPermissions.length
+      ? { reason: questions.size ? "question" : "approval", at } : null;
+    if (notice || pending || unreadQuestion) {
+      this.agents.set(agent.id, { workspaceId: agent.workspaceId, notice, questions, pending, unreadNotice, unreadQuestion });
     } else {
       this.agents.delete(agent.id);
     }
-    return wasUnread !== (unreadNotice || unreadQuestion) || (wasUnread && previous?.workspaceId !== agent.workspaceId);
+    return !sameEvent(previous?.pending, pending) || !sameEvent(previous?.unreadNotice, unreadNotice)
+      || !sameEvent(previous?.unreadQuestion, unreadQuestion)
+      || (!!(pending || unreadNotice || unreadQuestion) && previous?.workspaceId !== agent.workspaceId);
   }
 
   prune(present: ReadonlySet<string>) {
@@ -135,11 +149,17 @@ class HostAttention {
   }
 
   emit() {
-    const unread = new Set<string>();
-    for (const entry of this.agents.values()) {
-      if (entry.unreadNotice || entry.unreadQuestion) unread.add(entry.workspaceId);
+    const inbox = new Map<string, InboxEntry>();
+    for (const { workspaceId, pending, unreadNotice, unreadQuestion } of this.agents.values()) {
+      if (!pending && !unreadNotice && !unreadQuestion) continue;
+      const previous = inbox.get(workspaceId);
+      const unread = unreadQuestion && (!unreadNotice || unreadQuestion.at > unreadNotice.at) ? unreadQuestion : unreadNotice;
+      inbox.set(workspaceId, {
+        pending: pending && (!previous?.pending || pending.at > previous.pending.at) ? pending : previous?.pending ?? null,
+        unread: unread && (!previous?.unread || unread.at > previous.unread.at) ? unread : previous?.unread ?? null,
+      });
     }
-    this.publish(unread);
+    this.publish(inbox);
   }
 }
 
@@ -147,10 +167,10 @@ function HostObserver({ hostId, activeId, online, publish, publishActivity }: {
   hostId: string;
   activeId: string | null;
   online: boolean;
-  publish(hostId: string, unread: ReadonlySet<string> | null): void;
+  publish(hostId: string, inbox: HostInbox | null): void;
   publishActivity(hostId: string, activity: ReadonlyMap<string, number> | null): void;
 }) {
-  const [attention] = useState(() => new HostAttention((unread) => publish(hostId, unread)));
+  const [attention] = useState(() => new HostAttention((inbox) => publish(hostId, inbox)));
   const [activity] = useState(() => new HostActivity(hostId));
   useLayoutEffect(() => attention.visit(activeId), [attention, activeId]);
   useEffect(() => () => publish(hostId, null), [hostId, publish]);
@@ -227,7 +247,7 @@ function HostObserver({ hostId, activeId, online, publish, publishActivity }: {
   return null;
 }
 
-const UnreadContext = createContext<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
+const InboxContext = createContext<ReadonlyMap<string, HostInbox>>(new Map());
 const ActivityContext = createContext<WorkspaceActivity>(new Map());
 
 export function WorkspaceUnreadFeed({ hosts, activeWorkspace, children }: {
@@ -235,13 +255,13 @@ export function WorkspaceUnreadFeed({ hosts, activeWorkspace, children }: {
   activeWorkspace: WorkspaceRef | null;
   children: ReactNode;
 }) {
-  const [byHost, setByHost] = useState<ReadonlyMap<string, ReadonlySet<string>>>(() => new Map());
+  const [byHost, setByHost] = useState<ReadonlyMap<string, HostInbox>>(() => new Map());
   const [activityByHost, setActivityByHost] = useState<WorkspaceActivity>(() => new Map());
-  const publish = useCallback((hostId: string, unread: ReadonlySet<string> | null) => {
+  const publish = useCallback((hostId: string, inbox: HostInbox | null) => {
     setByHost((current) => {
-      if (!unread?.size && !current.has(hostId)) return current;
+      if (!inbox?.size && !current.has(hostId)) return current;
       const next = new Map(current);
-      if (unread?.size) next.set(hostId, unread);
+      if (inbox?.size) next.set(hostId, inbox);
       else next.delete(hostId);
       return next;
     });
@@ -268,23 +288,23 @@ export function WorkspaceUnreadFeed({ hosts, activeWorkspace, children }: {
     });
   }, []);
   return (
-    <UnreadContext.Provider value={byHost}>
+    <InboxContext.Provider value={byHost}>
       {hosts.map(({ serverId, status }) => (
         <HostObserver key={serverId} hostId={serverId} online={status === "online"}
           activeId={activeWorkspace?.hostId === serverId ? activeWorkspace.id : null}
           publish={publish} publishActivity={publishActivity} />
       ))}
       <ActivityContext.Provider value={activityByHost}>{children}</ActivityContext.Provider>
-    </UnreadContext.Provider>
+    </InboxContext.Provider>
   );
 }
 
 export function useWorkspaceUnread(reference: WorkspaceRef): boolean {
-  return useContext(UnreadContext).get(reference.hostId)?.has(reference.id) ?? false;
+  return !!useContext(InboxContext).get(reference.hostId)?.get(reference.id)?.unread;
 }
 
-export function useUnreadWorkspaces(): ReadonlyMap<string, ReadonlySet<string>> {
-  return useContext(UnreadContext);
+export function useWorkspaceInbox(): ReadonlyMap<string, HostInbox> {
+  return useContext(InboxContext);
 }
 
 export function useWorkspaceActivity(): WorkspaceActivity {

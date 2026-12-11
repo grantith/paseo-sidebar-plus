@@ -1,5 +1,8 @@
 {
-  "activity": { "title": "النشاط", "unread": "{{count}} غير مقروء", "running": "{{count}} قيد العمل" },
+  "activity": { "title": "النشاط", "unread": "{{count}} غير مقروء", "running": "{{count}} قيد العمل",
+    "inbox": "صندوق الوارد", "needsCount": "{{count}} بحاجة إلى تدخلك", "input": "بحاجة إلى رد",
+    "question": "سؤال ينتظر الرد", "approval": "طلب موافقة", "finished": "اكتمل الدور",
+    "failed": "فشل الدور", "questionUpdate": "تحديث بشأن سؤال" },
   "view": {
     "title": "Sidebar+",
     "description": "المشاريع ومساحات العمل، منظّمة على طريقتك"
@@ -236,7 +239,6 @@
     "invalidCutoffs": "أدخل أعدادًا صحيحة من 1 إلى 9999. يجب أن ينتهي التمييز قبل التخفيف الأول، وأن يأتي التخفيف الثاني بعده.",
     "focus": "تركيز",
     "enableFocus": "تفعيل وضع التركيز",
-    "waitingOutsideFocus": "بانتظار الرد خارج وضع التركيز: {{count}} ←",
     "disableFocus": "إيقاف وضع التركيز",
     "focusDays": "مدة النشاط الأخير في وضع التركيز (بالأيام)",
     "manualOrder": "ترتيب يدوي",

@@ -1,5 +1,8 @@
 {
-  "activity": { "title": "Actividad", "unread": "{{count}} sin leer", "running": "{{count}} en curso" },
+  "activity": { "title": "Actividad", "unread": "{{count}} sin leer", "running": "{{count}} en curso",
+    "inbox": "Bandeja de entrada", "needsCount": "{{count}} requieren atención", "input": "Requiere respuesta",
+    "question": "Pregunta pendiente", "approval": "Aprobación solicitada", "finished": "Turno finalizado",
+    "failed": "Turno fallido", "questionUpdate": "Novedad en una pregunta" },
   "view": {
     "title": "Sidebar+",
     "description": "Proyectos y espacios de trabajo, organizados a tu manera"
@@ -220,7 +223,6 @@
     "invalidCutoffs": "Introduce enteros del 1 al 9999. El resaltado debe terminar antes de la primera atenuación, y la segunda debe venir después.",
     "focus": "Enfoque",
     "enableFocus": "Activar el modo de enfoque",
-    "waitingOutsideFocus": "En espera fuera del enfoque: {{count}} →",
     "disableFocus": "Desactivar el modo de enfoque",
     "focusDays": "Actividad reciente en modo de enfoque (días)",
     "manualOrder": "Orden manual",

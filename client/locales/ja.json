@@ -1,5 +1,8 @@
 {
-  "activity": { "title": "アクティビティ", "unread": "未読 {{count}} 件", "running": "実行中 {{count}} 件" },
+  "activity": { "title": "アクティビティ", "unread": "未読 {{count}} 件", "running": "実行中 {{count}} 件",
+    "inbox": "受信箱", "needsCount": "要対応 {{count}} 件", "input": "入力待ち",
+    "question": "質問への回答待ち", "approval": "承認待ち", "finished": "ターン完了",
+    "failed": "ターン失敗", "questionUpdate": "質問の更新" },
   "view": {
     "title": "Sidebar+",
     "description": "プロジェクトとワークスペースを自分好みに整理"
@@ -220,7 +223,6 @@
     "invalidCutoffs": "1～9999の整数を入力してください。強調が終わった後に薄く表示し、さらに薄くする時点はその後に設定してください。",
     "focus": "集中",
     "enableFocus": "集中モードをオンにする",
-    "waitingOutsideFocus": "集中モードの対象外で入力待ち：{{count}} 件 →",
     "disableFocus": "集中モードをオフにする",
     "focusDays": "集中モードで表示する最近のアクティビティ（日数）",
     "manualOrder": "手動で並べ替え",
