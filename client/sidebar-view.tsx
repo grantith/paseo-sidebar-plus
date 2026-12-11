@@ -48,7 +48,7 @@ import { applyStoredOrder, moveKey } from "../shared/pinned-order";
 import { usePinnedOrder } from "./pinned-order";
 import { useWorkspaceOrder } from "./workspace-order";
 import { UrgentDot, mostUrgent, useWorkspaceIndicators } from "./urgent-status";
-import { indicatorColor } from "./status-indicator";
+import { indicatorColor, sidebarIndicator } from "./status-indicator";
 import { type FilterOptions, ViewOptionsHeader } from "./view-options";
 import { WorkspaceActionsModal } from "./workspace-actions";
 import { WorkspaceDescriptorFeed } from "./workspace-descriptors";
@@ -104,7 +104,7 @@ const byStatusTime = (a: Snapshot, b: Snapshot) =>
 
 /** Section key for workspaces with no labels; real label keys are trimmed and never empty. */
 const UNLABELLED_SECTION = "unlabelled";
-const byStatusSection = (workspace: Snapshot) => workspace.indicator;
+const byStatusSection = (workspace: Snapshot) => sidebarIndicator(workspace.indicator);
 /** One section per label (deduplicated by label key), or Unlabelled. */
 const byLabelSection = (workspace: Snapshot) => {
   const sections = new Map<string, string>();

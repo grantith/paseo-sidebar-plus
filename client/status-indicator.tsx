@@ -21,6 +21,11 @@ const RING_HEAD_OPACITY = 0.9;
 const RING_PERIOD_MS = 900;
 const DONE_OPACITY = 0.3;
 
+/** Paseo 0.21 added "waiting"; older clients display it as running, not as a request for input. */
+export function sidebarIndicator(indicator: WorkspaceIndicator | "waiting"): WorkspaceIndicator {
+  return indicator === "waiting" ? "running" : indicator;
+}
+
 export function indicatorColor(theme: PluginTheme, indicator: string): string {
   switch (indicator) {
     case "needs_input":
@@ -120,7 +125,7 @@ function kindIconName(kind: PluginWorkspaceSnapshot["kind"]): string {
 
 /** The leading status mark of a workspace row, per state as in Paseo's row. */
 export const StatusIndicator = memo(function StatusIndicator({
-  indicator,
+  indicator: rawIndicator,
   kind,
   theme,
   height,
@@ -132,6 +137,7 @@ export const StatusIndicator = memo(function StatusIndicator({
   height: number;
 }) {
   const t = useT();
+  const indicator = sidebarIndicator(rawIndicator);
   let content;
   if (indicator === "running") {
     content = <StatusRing color={indicatorColor(theme, "running")} />;

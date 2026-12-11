@@ -6,7 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { type DensityMetrics, LIST_INSET } from "../shared/display-settings";
 import { useT } from "./i18n";
 import { formatRelativeTime, useMinuteNow } from "./snapshot-fields";
-import { StatusIndicator } from "./status-indicator";
+import { sidebarIndicator, StatusIndicator } from "./status-indicator";
 import { type InboxEntry, useWorkspaceInbox, useWorkspaceActivity } from "./workspace-unread";
 
 type Props = Pick<PluginSidebarViewProps, "theme" | "navigation"> & {
@@ -112,7 +112,7 @@ export function ActivityPeek({ activeKey, where, focusSince, showBackground, sho
     const entry = inboxByHost.get(workspace.hostId)?.get(workspace.id);
     if (entry?.pending || workspace.indicator === "needs_input") return "needs";
     if (workspace.ref.key !== activeKey && entry?.unread) return "unread";
-    return workspace.indicator === "running" && (!where || where(workspace))
+    return sidebarIndicator(workspace.indicator) === "running" && (!where || where(workspace))
       && (focusSince === null || workspace.pinnedAt != null || activityTime(workspace) >= focusSince) ? "running" : null;
   }, [inboxByHost, showBackground, activeKey, where, focusSince, activityTime]);
   const eligible = useCallback((workspace: PluginWorkspaceSnapshot) => classify(workspace) !== null, [classify]);
